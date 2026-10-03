@@ -313,6 +313,66 @@ def auto_setup_environment(vault_root: Path) -> bool:
         print(f"[ERROR] Failed to install dependencies via pip: {e}", file=sys.stderr)
         return False
 
+def run_doctor_diagnostics(check_network: bool = False) -> Dict[str, Any]:
+    """
+    Executes environment diagnostic checks adapted from career-ops.
+    Separates required runtime dependencies from dev dependencies and optional compilers.
+    """
+    import shutil
+    py_ver = sys.version_info
+    py_ok = (py_ver.major == 3 and py_ver.minor >= 11) or py_ver.major > 3
+
+    # Required runtime dependencies
+    runtime_deps = {}
+    for mod in ["pypdfium2", "pdfplumber"]:
+        try:
+            __import__(mod)
+            runtime_deps[mod] = True
+        except ImportError:
+            runtime_deps[mod] = False
+
+    # Dev/test dependencies
+    dev_deps = {}
+    for mod in ["pytest"]:
+        try:
+            __import__(mod)
+            dev_deps[mod] = True
+        except ImportError:
+            dev_deps[mod] = False
+
+    # Optional LaTeX compilers
+    compilers = {}
+    for comp in ["tectonic", "pdflatex", "xelatex", "latexmk"]:
+        compilers[comp] = shutil.which(comp) is not None
+
+    # Optional Obsidian CLI accelerator
+    obsidian_cli = shutil.which("obsidian") is not None or shutil.which("Obsidian.com") is not None
+
+    network_ok = None
+    if check_network:
+        try:
+            import urllib.request
+            with urllib.request.urlopen("https://raw.githubusercontent.com", timeout=5):
+                network_ok = True
+        except Exception:
+            network_ok = False
+
+    runtime_passed = py_ok and all(runtime_deps.values())
+
+    return {
+        "python": {
+            "version": f"{py_ver.major}.{py_ver.minor}.{py_ver.micro}",
+            "version_ok": py_ok
+        },
+        "runtime_dependencies": runtime_deps,
+        "dev_dependencies": dev_deps,
+        "compilers": compilers,
+        "obsidian_cli": obsidian_cli,
+        "network_checked": check_network,
+        "network_ok": network_ok,
+        "runtime_passed": runtime_passed
+    }
+
 def main():
     parser = argparse.ArgumentParser(description="Career Vault Onboarding Wizard")
     parser.add_argument("--interactive", action="store_true", help="Run interactive prompt wizard")
@@ -321,7 +381,31 @@ def main():
     parser.add_argument("--install-deps", action="store_true", help="Automatically create .venv and install dependencies")
     parser.add_argument("--skip-deps", action="store_true", help="Skip checking or installing dependencies")
     parser.add_argument("--skip-prefs", action="store_true", help="Skip launching the preference manager web portal")
+    parser.add_argument("--doctor", action="store_true", help="Run vault environment diagnostics")
+    parser.add_argument("--check-network", action="store_true", help="Check network connectivity in doctor mode")
     args = parser.parse_args()
+
+    if args.doctor:
+        report = run_doctor_diagnostics(check_network=args.check_network)
+        print("\n" + "=" * 60)
+        print(" CAREER VAULT ENVIRONMENT DIAGNOSTICS (--doctor)")
+        print("=" * 60)
+        print(f"Python Version:         {report['python']['version']} ({'OK' if report['python']['version_ok'] else 'FAIL (>= 3.11 required)'})")
+        print("\n[RUNTIME DEPENDENCIES]")
+        for pkg, ok in report["runtime_dependencies"].items():
+            print(f"  - {pkg:<20}: {'[OK]' if ok else '[MISSING]'}")
+        print("\n[DEV DEPENDENCIES]")
+        for pkg, ok in report["dev_dependencies"].items():
+            print(f"  - {pkg:<20}: {'[OK]' if ok else '[OPTIONAL / MISSING]'}")
+        print("\n[OPTIONAL COMPILERS]")
+        for comp, ok in report["compilers"].items():
+            print(f"  - {comp:<20}: {'[AVAILABLE]' if ok else '[NOT FOUND]'}")
+        print(f"\nObsidian CLI:           {'[AVAILABLE]' if report['obsidian_cli'] else '[NOT FOUND (Native fallback active)]'}")
+        if report["network_checked"]:
+            print(f"Network Connectivity:   {'[OK]' if report['network_ok'] else '[OFFLINE]'}")
+        print("=" * 60)
+        print(f"Status:                 {'PASS' if report['runtime_passed'] else 'FAIL'}\n")
+        sys.exit(0 if report["runtime_passed"] else 1)
     
     vault_root = Path(__file__).resolve().parent
     

@@ -180,6 +180,47 @@ class TestSetupVault(unittest.TestCase):
             success = setup_vault.launch_preferences_server(vault_root, open_browser=True)
             self.assertFalse(success)
 
+    def test_doctor_diagnostics_offline_deterministic(self):
+        from setup_vault import run_doctor_diagnostics
+        report = run_doctor_diagnostics(check_network=False)
+        self.assertIn("python", report)
+        self.assertIn("runtime_dependencies", report)
+        self.assertIn("dev_dependencies", report)
+        self.assertIn("compilers", report)
+        self.assertFalse(report["network_checked"])
+        self.assertIn("runtime_passed", report)
+        self.assertTrue(report["python"]["version_ok"])
+
+    def test_doctor_cli_exit_codes_pass_and_fail(self):
+        # 1. Test passing branch (exit 0) with mocked passing dependencies
+        mock_pass = {
+            "python": {"version": "3.11.0", "version_ok": True},
+            "runtime_dependencies": {"pypdfium2": True, "pdfplumber": True},
+            "dev_dependencies": {"pytest": True},
+            "compilers": {},
+            "obsidian_cli": False,
+            "network_checked": False,
+            "network_ok": None,
+            "runtime_passed": True
+        }
+        with patch("setup_vault.run_doctor_diagnostics", return_value=mock_pass):
+            with patch("sys.argv", ["setup_vault.py", "--doctor"]):
+                with patch("builtins.print"):
+                    with self.assertRaises(SystemExit) as cm:
+                        setup_vault.main()
+                    self.assertEqual(cm.exception.code, 0)
+
+        # 2. Test failing branch (exit 1) with mocked missing dependency
+        mock_fail = dict(mock_pass)
+        mock_fail["runtime_passed"] = False
+        mock_fail["runtime_dependencies"] = {"pypdfium2": False, "pdfplumber": True}
+        with patch("setup_vault.run_doctor_diagnostics", return_value=mock_fail):
+            with patch("sys.argv", ["setup_vault.py", "--doctor"]):
+                with patch("builtins.print"):
+                    with self.assertRaises(SystemExit) as cm:
+                        setup_vault.main()
+                    self.assertEqual(cm.exception.code, 1)
+
 if __name__ == "__main__":
     unittest.main()
 
