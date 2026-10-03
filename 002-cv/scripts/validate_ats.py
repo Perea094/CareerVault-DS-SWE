@@ -13,12 +13,25 @@ import json
 import re
 import sys
 from pathlib import Path
-from typing import Dict, Any, List, Union
+from typing import Dict, Any, List, Union, Set, Optional
 
 try:
     import pdfplumber
 except ImportError:
     pdfplumber = None
+
+try:
+    from taxonomy import extract_technical_terms, detect_unrecognized_entities, unescape_latex_entities
+except ImportError:
+    scripts_dir = Path(__file__).resolve().parent
+    if str(scripts_dir) not in sys.path:
+        sys.path.insert(0, str(scripts_dir))
+    from taxonomy import extract_technical_terms, detect_unrecognized_entities, unescape_latex_entities
+
+
+class UngroundedSkillError(Exception):
+    """Raised when resume draft contains technical skills not grounded in candidate background notes."""
+    pass
 
 
 CORE_SECTIONS = ["education", "experience", "projects", "skills"]
@@ -115,11 +128,107 @@ def strip_resume_markup(text: str) -> str:
     text = re.sub(r'\*([^*]+)\*', r'\1', text)
     text = re.sub(r'`([^`]+)`', r'\1', text)
     text = re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', text)
+    # Unescape LaTeX escaped entities (\# -> #, \& -> &, \% -> %, \_ -> _, \$ -> $)
+    text = unescape_latex_entities(text)
     # Normalize whitespace
     return re.sub(r'\s+', ' ', text).strip()
 
 
-def scan_text_for_ats(text: str, file_path: str = "") -> Dict[str, Any]:
+def extract_clean_jd_text(raw_text: str) -> str:
+    """Strips YAML frontmatter and discards candidate-side evaluation notes from JD notes."""
+    text = re.sub(r'^---\s*\n.*?\n---\s*\n', '', raw_text, flags=re.DOTALL)
+    parts = re.split(
+        r'\n##\s+(?:Candidate Evaluation|Evaluation|Evaluation Notes|Vault Evaluation|Notes|Match & Gap)\b',
+        text,
+        flags=re.IGNORECASE
+    )
+    return parts[0].strip()
+
+
+def compare_resume_to_jd(resume_text: str, jd_text: str, background_skills: Optional[Set[str]] = None) -> Dict[str, Any]:
+    """
+    Compares resume technical keywords against clean job description keywords.
+    Computes both raw JD overlap and candidate-achievable overlap against background.
+    """
+    resume_skills = extract_technical_terms(resume_text)
+    clean_jd = extract_clean_jd_text(jd_text)
+    jd_skills = extract_technical_terms(clean_jd)
+
+    total_jd = len(jd_skills)
+    if total_jd == 0:
+        return {
+            "status": "insufficient_jd_signal",
+            "matched_skills": [],
+            "missing_skills": [],
+            "extra_skills": sorted(list(resume_skills)),
+            "raw_overlap_ratio": 0.0,
+            "achievable_overlap_ratio": 0.0,
+            "total_jd_skills": 0,
+            "total_resume_skills": len(resume_skills),
+            "warning": "No technical skills from the taxonomy were detected in the job description."
+        }
+
+    matched = sorted(list(resume_skills & jd_skills))
+    missing = sorted(list(jd_skills - resume_skills))
+    extra = sorted(list(resume_skills - jd_skills))
+    raw_overlap_ratio = round(len(matched) / total_jd, 3)
+
+    achievable_overlap_ratio = raw_overlap_ratio
+    if background_skills is not None:
+        eligible_target_skills = jd_skills & set(background_skills)
+        if len(eligible_target_skills) > 0:
+            achievable_overlap_ratio = round(len(set(matched) & eligible_target_skills) / len(eligible_target_skills), 3)
+
+    return {
+        "status": "ok",
+        "matched_skills": matched,
+        "missing_skills": missing,
+        "extra_skills": extra,
+        "raw_overlap_ratio": raw_overlap_ratio,
+        "achievable_overlap_ratio": achievable_overlap_ratio,
+        "total_jd_skills": total_jd,
+        "total_resume_skills": len(resume_skills)
+    }
+
+
+def verify_grounding(draft_text: str, background_dir: Union[str, Path]) -> Dict[str, Any]:
+    """
+    Verifies that all technical skills and frameworks in the draft resume are
+    grounded in candidate background notes.
+    """
+    bg_path = Path(background_dir)
+    if not bg_path.exists():
+        raise FileNotFoundError(f"Background directory not found: {bg_path}")
+
+    bg_texts = []
+    for md_file in bg_path.rglob("*.md"):
+        if "templates" in md_file.parts:
+            continue
+        try:
+            bg_texts.append(md_file.read_text(encoding="utf-8", errors="replace"))
+        except Exception:
+            pass
+
+    combined_bg = "\n".join(bg_texts)
+    bg_skills = extract_technical_terms(combined_bg)
+    draft_skills = extract_technical_terms(draft_text)
+    ungrounded_skills = sorted(list(draft_skills - bg_skills))
+
+    unrec = detect_unrecognized_entities(draft_text)
+    combined_bg_lower = combined_bg.lower()
+    ungrounded_entities = [e for e in sorted(list(unrec)) if e.lower() not in combined_bg_lower]
+
+    is_grounded = (len(ungrounded_skills) == 0) and (len(ungrounded_entities) == 0)
+    return {
+        "is_grounded": is_grounded,
+        "ungrounded_skills": ungrounded_skills,
+        "ungrounded_entities": ungrounded_entities,
+        "draft_skills": sorted(list(draft_skills)),
+        "background_skills": sorted(list(bg_skills))
+    }
+
+
+def scan_text_for_ats(text: str, file_path: str = "", max_words: Optional[int] = None) -> Dict[str, Any]:
     """
     Scans plain text, Markdown, or LaTeX resume source for ATS metrics,
     sections, contact info, and estimated single-page budget.
@@ -129,8 +238,9 @@ def scan_text_for_ats(text: str, file_path: str = "") -> Dict[str, Any]:
     word_count = len(words)
     char_count = len(clean_text)
 
-    # In standard ATS formats, 1 page is approximately 250 to 750 words
-    is_single_page = (word_count <= 800)
+    # Geometry of 002-cv/template.tex supports up to 550 words before page overflow
+    max_words_limit = max_words if max_words is not None else (550 if file_path.endswith(".md") else 750)
+    is_single_page = (word_count <= max_words_limit)
     page_count = 1 if is_single_page else max(2, int(round(word_count / 600.0 + 0.49)))
 
     sections_found = detect_sections(text)
@@ -157,6 +267,10 @@ def scan_text_for_ats(text: str, file_path: str = "") -> Dict[str, Any]:
     elif is_single_page and word_count > 750:
         warnings.append(f"High word count ({word_count} words). Layout may be overly dense for 1 page.")
 
+    unrec = detect_unrecognized_entities(text)
+    if unrec:
+        warnings.append(f"Unrecognized potential technical frameworks detected: {', '.join(sorted(unrec))}")
+
     ats_score = calculate_ats_score(is_single_page, sections_found, has_contact_info)
 
     density_metrics = {
@@ -174,9 +288,11 @@ def scan_text_for_ats(text: str, file_path: str = "") -> Dict[str, Any]:
         "sections_found": sections_found,
         "sections_missing": sections_missing,
         "has_contact_info": has_contact_info,
+        "unrecognized_entities": sorted(list(unrec)),
         "density_metrics": density_metrics,
         "warnings": warnings,
         "ats_score": ats_score,
+        "extracted_text": clean_text,
     }
 
 
@@ -228,6 +344,10 @@ def scan_pdf_for_ats(pdf_path: Union[str, Path]) -> Dict[str, Any]:
         elif is_single_page and word_count > 800:
             warnings.append(f"High word count ({word_count} words on 1 page). Layout may be overly dense.")
 
+        unrec = detect_unrecognized_entities(full_text)
+        if unrec:
+            warnings.append(f"Unrecognized potential technical frameworks detected: {', '.join(sorted(unrec))}")
+
         ats_score = calculate_ats_score(is_single_page, sections_found, has_contact_info)
 
         density_metrics = {
@@ -245,9 +365,11 @@ def scan_pdf_for_ats(pdf_path: Union[str, Path]) -> Dict[str, Any]:
             "sections_found": sections_found,
             "sections_missing": sections_missing,
             "has_contact_info": has_contact_info,
+            "unrecognized_entities": sorted(list(unrec)),
             "density_metrics": density_metrics,
             "warnings": warnings,
             "ats_score": ats_score,
+            "extracted_text": full_text,
         }
     finally:
         if pdf and hasattr(pdf, "close"):
@@ -257,7 +379,7 @@ def scan_pdf_for_ats(pdf_path: Union[str, Path]) -> Dict[str, Any]:
                 pass
 
 
-def scan_resume(file_path: Union[str, Path]) -> Dict[str, Any]:
+def scan_resume(file_path: Union[str, Path], max_words: Optional[int] = None) -> Dict[str, Any]:
     """
     Universal scanner that dispatches to PDF scanner or text/markdown/tex scanner
     based on the file extension.
@@ -271,7 +393,7 @@ def scan_resume(file_path: Union[str, Path]) -> Dict[str, Any]:
         return scan_pdf_for_ats(path)
     else:
         text_content = path.read_text(encoding="utf-8", errors="replace")
-        return scan_text_for_ats(text_content, file_path=str(path))
+        return scan_text_for_ats(text_content, file_path=str(path), max_words=max_words)
 
 
 def format_text_report(result: Dict[str, Any]) -> str:
@@ -292,6 +414,26 @@ def format_text_report(result: Dict[str, Any]) -> str:
         f"  - GitHub:   {'[OK]' if result['has_contact_info']['github'] else '[NOT FOUND]'}",
         f"  - LinkedIn: {'[OK]' if result['has_contact_info']['linkedin'] else '[NOT FOUND]'}",
     ]
+    if "keyword_overlap" in result:
+        ov = result["keyword_overlap"]
+        lines.append("-" * 60)
+        lines.append("Keyword Overlap Analysis:")
+        lines.append(f"  - Status:                   {ov['status']}")
+        lines.append(f"  - Raw Overlap Ratio:        {ov['raw_overlap_ratio'] * 100:.1f}%")
+        lines.append(f"  - Achievable Overlap Ratio: {ov['achievable_overlap_ratio'] * 100:.1f}%")
+        lines.append(f"  - Matched Skills:           {', '.join(ov['matched_skills']) if ov['matched_skills'] else 'None'}")
+        lines.append(f"  - Missing Skills:           {', '.join(ov['missing_skills']) if ov['missing_skills'] else 'None'}")
+        lines.append(f"  - Total JD Skills:          {ov['total_jd_skills']}")
+        lines.append(f"  - Total Resume Skills:      {ov['total_resume_skills']}")
+    if "grounding" in result:
+        gr = result["grounding"]
+        lines.append("-" * 60)
+        lines.append("Grounding Verification:")
+        lines.append(f"  - Grounded:                 {'YES' if gr['is_grounded'] else 'NO'}")
+        if gr.get("ungrounded_skills"):
+            lines.append(f"  - Ungrounded Skills:        {', '.join(gr['ungrounded_skills'])}")
+        if gr.get("ungrounded_entities"):
+            lines.append(f"  - Ungrounded Entities:      {', '.join(gr['ungrounded_entities'])}")
     if result["warnings"]:
         lines.append("-" * 60)
         lines.append("Warnings & Action Items:")
@@ -309,6 +451,9 @@ def main():
     parser.add_argument("file_positional", nargs="?", default=None, help="Path to resume file (PDF, TEX, MD, TXT)")
     parser.add_argument("--pdf", default=None, help="Path to PDF resume")
     parser.add_argument("--file", default=None, help="Path to resume file (PDF, TEX, MD, TXT)")
+    parser.add_argument("--jd-file", help="Path to job description text or markdown file")
+    parser.add_argument("--background-dir", help="Path to background markdown directory")
+    parser.add_argument("--max-words", type=int, default=None, help="Override maximum word count for single page budget")
     parser.add_argument("--json", action="store_true", help="Output results in JSON format")
     parser.add_argument("--output", help="Write report to file")
     args = parser.parse_args()
@@ -324,8 +469,41 @@ def main():
         # If explicitly flagged as --pdf or file has .pdf suffix, use PDF scan
         if args.pdf or target_path.suffix.lower() == ".pdf":
             result = scan_pdf_for_ats(target_path)
+            raw_target_text = result.get("extracted_text", "")
         else:
-            result = scan_resume(target_path)
+            raw_target_text = target_path.read_text(encoding="utf-8", errors="replace")
+            result = scan_text_for_ats(raw_target_text, file_path=str(target_path), max_words=args.max_words)
+
+        bg_skills = None
+        if args.background_dir:
+            bg_path = Path(args.background_dir)
+            if not bg_path.exists():
+                sys.stderr.write(f"Error: Background directory not found: {bg_path}\n")
+                sys.exit(1)
+            grounding_result = verify_grounding(raw_target_text, bg_path)
+            result["grounding"] = grounding_result
+            bg_skills = set(grounding_result["background_skills"])
+            if not grounding_result["is_grounded"]:
+                if grounding_result["ungrounded_skills"]:
+                    result["warnings"].append(
+                        f"Ungrounded technical skills detected: {', '.join(grounding_result['ungrounded_skills'])}"
+                    )
+                if grounding_result["ungrounded_entities"]:
+                    result["warnings"].append(
+                        f"Ungrounded technical entities detected: {', '.join(grounding_result['ungrounded_entities'])}"
+                    )
+
+        if args.jd_file:
+            jd_path = Path(args.jd_file)
+            if not jd_path.exists():
+                sys.stderr.write(f"Error: JD file not found: {jd_path}\n")
+                sys.exit(1)
+            jd_text = jd_path.read_text(encoding="utf-8", errors="replace")
+            overlap_result = compare_resume_to_jd(raw_target_text, jd_text, background_skills=bg_skills)
+            result["keyword_overlap"] = overlap_result
+            if overlap_result.get("warning"):
+                result["warnings"].append(overlap_result["warning"])
+
     except ImportError as exc:
         if args.json:
             print(json.dumps({

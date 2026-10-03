@@ -173,5 +173,75 @@ user@example.com -- +1 555 0122
             self.assertEqual(result["ats_score"], 100)
             self.assertEqual(result["file_path"], str(tex_file))
 
+    def test_compare_resume_to_jd_with_taxonomy(self):
+        from validate_ats import compare_resume_to_jd
+        resume = (
+            "Software Engineer with experience in Python, SQL, Docker, and PostgreSQL. "
+            "Built data processing pipelines with PySpark and Kafka."
+        )
+        jd = "Requirements: Python, SQL, Docker, Kubernetes, PyTorch, and AWS."
+        
+        result = compare_resume_to_jd(resume, jd)
+        self.assertEqual(result["status"], "ok")
+        self.assertGreater(result["raw_overlap_ratio"], 0.0)
+        self.assertIn("python", result["matched_skills"])
+        self.assertIn("sql", result["matched_skills"])
+        self.assertIn("docker", result["matched_skills"])
+        self.assertIn("kubernetes", result["missing_skills"])
+
+    def test_compare_resume_to_jd_insufficient_signal(self):
+        from validate_ats import compare_resume_to_jd
+        resume = "Software Engineer with Python and Docker."
+        jd_garbled = "Looking for enthusiastic and passionate team players."
+        
+        result = compare_resume_to_jd(resume, jd_garbled)
+        self.assertEqual(result["status"], "insufficient_jd_signal")
+        self.assertEqual(result["raw_overlap_ratio"], 0.0)
+        self.assertEqual(result["total_jd_skills"], 0)
+        self.assertIn("warning", result)
+
+    def test_extract_clean_jd_text_strips_notes_and_yaml(self):
+        from validate_ats import extract_clean_jd_text
+        raw_jd = """---
+company: Stripe
+status: wishlist
+---
+## Job Description
+We are looking for a Software Engineer with Python and Docker.
+
+## Candidate Evaluation
+Match: Python, Docker. Missing: Kubernetes. Candidate would be a strong fit.
+"""
+        clean = extract_clean_jd_text(raw_jd)
+        self.assertNotIn("Kubernetes", clean)
+        self.assertNotIn("Candidate Evaluation", clean)
+        self.assertIn("Python", clean)
+
+    def test_verify_grounding_detects_ungrounded_skills(self):
+        import tempfile
+        from validate_ats import verify_grounding
+        with tempfile.TemporaryDirectory() as tmpdir:
+            bg_dir = Path(tmpdir)
+            (bg_dir / "exp.md").write_text("Engineered caching in Python, Redis, and MLflow.", encoding="utf-8")
+
+            # Grounded draft
+            ok_draft = "Developed caching services in Python and Redis using MLflow."
+            res_ok = verify_grounding(ok_draft, bg_dir)
+            self.assertTrue(res_ok["is_grounded"])
+            self.assertEqual(len(res_ok["ungrounded_skills"]), 0)
+
+            # Ungrounded draft (Kubernetes is not in background)
+            bad_draft = "Developed caching services in Python and Kubernetes using NovelInternalTool."
+            res_bad = verify_grounding(bad_draft, bg_dir)
+            self.assertFalse(res_bad["is_grounded"])
+            self.assertIn("kubernetes", res_bad["ungrounded_skills"])
+            self.assertIn("NovelInternalTool", res_bad["ungrounded_entities"])
+
+    def test_detect_unrecognized_entities_in_validate_ats(self):
+        resume = "Implemented caching using Redis and CustomInternalCache to improve latency."
+        result = validate_ats.scan_text_for_ats(resume, file_path="draft.md")
+        self.assertIn("unrecognized_entities", result)
+        self.assertIn("CustomInternalCache", result["unrecognized_entities"])
+
 if __name__ == "__main__":
     unittest.main()
