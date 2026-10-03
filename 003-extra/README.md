@@ -39,7 +39,8 @@ Every prompt template in `003-extra/prompts/` follows an elastic format:
     ├── daily-opportunities-audit-prompt.md    # Multi-agent prompt for scheduled daily scout & triage
     ├── personal-data-findings-prompt.md       # Memory & preference extraction prompt for external AIs
     ├── opportunity-triage-rubric-prompt.md    # Universal role evaluation rubric & screening prompt
-    └── expert-recruiter-cv-audit-prompt.md    # Comprehensive CV audit & 5-pillar scoring prompt
+    ├── expert-recruiter-cv-audit-prompt.md    # Comprehensive CV audit & 5-pillar scoring prompt
+    └── adversarial-recruiter-reviewer-prompt.md # 2-agent Drafter-Reviewer tailoring protocol with context isolation
 ```
 
 ---
@@ -63,3 +64,7 @@ Every prompt template in `003-extra/prompts/` follows an elastic format:
 ### 4. `expert-recruiter-cv-audit-prompt.md`
 - **Use Case**: Auditing a master CV or tailored draft with 10+ year technical recruiter rigor.
 - **Methodology**: 5 assessment pillars (Impact & Google XYZ, Technical Depth, Signal-to-Noise, ATS Parseability, Leadership) with 0–100 scoring.
+
+### 5. `adversarial-recruiter-reviewer-prompt.md`
+- **Use Case**: 2-agent adversarial tailoring protocol with subagent context isolation.
+- **Methodology**: Phase 1 Drafter (Google XYZ, $\le 550$ words) and Phase 2 Reviewer executing deterministic mechanical gates ($\text{Skills}_{\text{draft}} \subseteq \text{Skills}_{\text{background}}$, achievable overlap $\ge 0.70$, $\le 550$ words spatial budget) with a 3-iteration cap.
