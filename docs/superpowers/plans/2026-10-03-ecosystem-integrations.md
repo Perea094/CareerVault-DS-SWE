@@ -1,12 +1,12 @@
-# Ecosystem Integrations & Architectural Evolution Plan
+# Ecosystem Integrations & Architectural Evolution Plan (Refined)
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Integrate proven open-source technologies (Resume-Matcher keyword NLP matching, RenderCV Typst typesetting engine, JobSpy multi-board scraping, career-ops 10-dimensional scoring, ai-job-search adversarial reviewer loop, and JSON Resume schema import) while implementing verifiable ground-truth traceability, PII safety guards, multi-agent CLI portability (`AGENTS.md` / `CLAUDE.md`), and instant demo modes.
+**Goal:** Integrate proven open-source solutions (Resume-Matcher taxonomy, JobSpy live scraping, career-ops holistic scoring, ai-job-search reviewer loop, RenderCV Typst layout concepts) while implementing a verifiable ground-truth auditor with per-bullet note citations, PII safety guards, multi-agent CLI portability (`AGENTS.md` / `CLAUDE.md`), safe demo vaulting, and historical pipeline funnel tracking.
 
-**Architecture:** A modular adapter architecture extending CareerVault's Python automation engine and Obsidian Markdown vault. External libraries (`python-jobspy`, `typst`) are integrated as optional pip dependencies. Core algorithms (skill extraction regex, scoring rubrics, prompt workflows, JSON schema bridges, verifiable trace checks) are adapted natively with full legal attribution under MIT and Apache 2.0 licenses.
+**Architecture:** A modular adapter architecture extending CareerVault's Python automation engine and Obsidian Markdown vault. External dependencies (`python-jobspy`, `typst`) are declared in `requirements-optional.txt` to keep core setup lightweight. Core algorithms (skill taxonomy regex with word-boundary disambiguation, hard-gated scoring rubrics, prompt workflows, JSON schema bridges, deterministic ground-truth verification) are implemented natively with full legal attribution under MIT and Apache 2.0 licenses.
 
-**Tech Stack:** Python 3.11+, Typst, regex/NLP matching, python-jobspy, pytest, pypdfium2, Obsidian Markdown.
+**Tech Stack:** Python 3.11+, Typst (optional), regex/NLP taxonomy, python-jobspy (optional), pytest, pypdfium2, Obsidian Markdown.
 
 ---
 
@@ -14,264 +14,387 @@
 
 ```
 CareerVault-DS-SWE/
-├── THIRD_PARTY_LICENSES.md                                    # Legal notices & attributions (MIT, Apache 2.0)
-├── AGENTS.md                                                 # Universal agent harness instructions (self-contained)
-├── CLAUDE.md                                                 # Claude Code entry point referencing AGENTS.md
-├── requirements.txt                                          # Updated dependencies (typst, python-jobspy)
-├── setup_vault.py                                            # Added --doctor diagnostics and --demo mode
+├── THIRD_PARTY_LICENSES.md                                    # Full legal notices & complete license texts (MIT, Apache 2.0)
+├── AGENTS.md                                                 # Canonical universal agent instructions (self-contained)
+├── CLAUDE.md                                                 # Claude Code entry point importing AGENTS.md
+├── GEMINI.md                                                 # Gemini entry point importing AGENTS.md
+├── requirements.txt                                          # Core lightweight dependencies
+├── requirements-optional.txt                                 # Optional heavy dependencies (typst, python-jobspy)
+├── setup_vault.py                                            # Added --doctor (offline/online) and safe --demo mode
 ├── scripts/
-│   ├── check_pii.py                                          # Pre-commit PII detector (prevents accidental credential leaks)
+│   ├── check_pii.py                                          # Pre-commit PII detector & gitignore safety guard
 │   └── verify_integrity.py                                   # Verifiable Ground-Truth auditor (traces bullets to 001-background/)
 ├── 001-background/
 │   ├── contacts/                                             # Networking contacts CRM linked to outreach
+│   │   └── .gitkeep
 │   └── scripts/
-│       └── import_jsonresume.py                              # JSON Resume -> 001-background/ Markdown converter
+│       └── import_jsonresume.py                              # JSON Resume -> 001-background/ (marks verified: false)
 ├── 002-cv/
 │   ├── template.typ                                          # Modern single-page Typst resume template
 │   └── scripts/
 │       ├── compile_cv.py                                     # Extended with Typst compilation + PNG preview
-│       └── validate_ats.py                                   # Extended with --job-description keyword matcher
+│       └── validate_ats.py                                   # Extended with --job-description taxonomy matcher
 ├── 003-extra/
 │   └── prompts/
-│       └── adversarial-recruiter-reviewer-prompt.md          # 2-agent Drafter-Reviewer prompt rubric
+│       └── adversarial-recruiter-reviewer-prompt.md          # 2-agent Drafter-Reviewer prompt with verify_integrity
 ├── 004-work-opportunities/
+│   ├── pipeline-analytics.md                                 # Dedicated analytics note (preserves Kanban structure)
 │   └── scripts/
 │       ├── adapters/
-│       │   └── jobspy_adapter.py                             # Live multi-board scraper (LinkedIn, Indeed)
-│       ├── scan_opportunities.py                             # Upgraded with 10-dimensional scoring
-│       ├── prune_opportunities.py                            # Upgraded with HTTP 404 / ghost job pruner
-│       └── pipeline_analytics.py                             # Application funnel conversion statistics
+│       │   └── jobspy_adapter.py                             # Live multi-board scraper (Indeed-first, cached)
+│       ├── scan_opportunities.py                             # Upgraded with hard eligibility gate + fit scoring
+│       ├── prune_opportunities.py                            # Upgraded with GET check, dead-link pruner & 2-strike rule
+│       └── pipeline_analytics.py                             # Historical funnel conversion statistics (history tracking)
+├── .github/
+│   └── workflows/
+│       └── ci.yml                                            # Automated CI for pytest, verify_integrity & check_pii
 └── tests/
-    ├── test_validate_ats.py                                  # Tests for keyword overlap & skill match
+    ├── test_validate_ats.py                                  # Tests for taxonomy overlap & skill disambiguation
     ├── test_compile_cv.py                                    # Tests for Typst compiler detection & rendering
-    ├── test_setup_vault.py                                   # Tests for vault doctor diagnostics & demo mode
-    ├── test_verify_integrity.py                              # Tests for bullet-to-note factual traceability
-    ├── test_check_pii.py                                     # Tests for PII redaction and leakage flags
-    ├── test_jobspy_adapter.py                                # Tests for live scraper normalization
-    ├── test_import_jsonresume.py                             # Tests for JSON Resume mapping
-    └── test_pipeline_analytics.py                            # Tests for conversion rate calculations
+    ├── test_setup_vault.py                                   # Tests for vault doctor diagnostics & safe demo mode
+    ├── test_verify_integrity.py                              # Tests for bullet-to-note citation, metrics & verb audits
+    ├── test_check_pii.py                                     # Tests for PII leakage flags & gitignore rules
+    ├── test_jobspy_adapter.py                                # Tests for live scraper normalization & caching
+    ├── test_import_jsonresume.py                             # Tests for JSON Resume mapping with verified: false
+    └── test_pipeline_analytics.py                            # Tests for historical funnel metrics and stale alerts
 ```
 
 ---
 
-## Phase 1: Portability, Legal & Immediate Quick Wins
+## Phase 1: Core Portability, Verifiable Integrity & Data Safety (Highest Priority)
 
-### Task 1: Legal Attribution & Third-Party License Documentation
+### Task 1: Legal Attribution & Full Third-Party License Documentation
 
 **Files:**
 - Create: `THIRD_PARTY_LICENSES.md`
 
-- [ ] **Step 1: Write `THIRD_PARTY_LICENSES.md`**
+- [ ] **Step 1: Write `THIRD_PARTY_LICENSES.md` with complete license texts and notices**
 
-```markdown
-# Third-Party Open Source Software Notices and Licenses
-
-CareerVault-DS-SWE incorporates ideas, algorithms, and components from several outstanding open-source projects under permissive licenses. We gratefully acknowledge and credit the original authors:
-
----
-
-## 1. Resume-Matcher
-- **Author / Organization:** srbhr (https://github.com/srbhr/Resume-Matcher)
-- **License:** Apache License 2.0
-- **Usage in CareerVault:** Curated skill taxonomies, technical entity patterns, and keyword gap analysis in `002-cv/scripts/validate_ats.py`.
-
----
-
-## 2. RenderCV
-- **Author / Organization:** rendercv (https://github.com/rendercv/rendercv)
-- **License:** MIT License
-- **Usage in CareerVault:** Typst typesetting layout concepts and modern resume structure in `002-cv/template.typ` and `002-cv/scripts/compile_cv.py`.
-
----
-
-## 3. JobSpy
-- **Author / Organization:** speedyapply (https://github.com/speedyapply/JobSpy)
-- **License:** MIT License
-- **Usage in CareerVault:** Multi-board live scraping adapter and data normalization in `004-work-opportunities/scripts/adapters/jobspy_adapter.py`.
-
----
-
-## 4. Career-Ops
-- **Author / Organization:** Santiago Fernández (@santifer) / career-ops-hq (https://github.com/career-ops-hq/career-ops)
-- **License:** MIT License
-- **Usage in CareerVault:** 10-dimensional opportunity evaluation rubrics and system diagnostic patterns in `004-work-opportunities/scripts/scan_opportunities.py` and `setup_vault.py`.
-
----
-
-## 5. ai-job-search
-- **Author / Organization:** Mads Lorentzen (@MadsLorentzen) (https://github.com/MadsLorentzen/ai-job-search)
-- **License:** MIT License
-- **Usage in CareerVault:** Adversarial "Drafter-Reviewer" dual-agent verification pattern in `.agents/skills/tailored-cv/`.
-
----
-
-## 6. JSON Resume
-- **Author / Organization:** jsonresume.org (https://jsonresume.org)
-- **License:** MIT License
-- **Usage in CareerVault:** Universal schema specification mapping in `001-background/scripts/import_jsonresume.py`.
-```
+In `THIRD_PARTY_LICENSES.md`:
+1. Include the full copyright notices and full text of the **MIT License** for:
+   - `speedyapply/JobSpy` (SpeedyApply)
+   - `rendercv/rendercv` (RenderCV)
+   - `santifer/career-ops` (Santiago Fernández de Valderrama)
+   - `MadsLorentzen/ai-job-search` (Mads Lorentzen)
+   - `jsonresume/jsonresume`
+2. Include the full copyright notice, state modifications made, and include the full text of the **Apache License 2.0** for:
+   - `srbhr/Resume-Matcher` (Saurabh Rai)
 
 - [ ] **Step 2: Commit changes**
 
 ```bash
 git add THIRD_PARTY_LICENSES.md
-git commit -m "docs: add third-party open-source license attributions"
+git commit -m "docs: add comprehensive third-party open-source license texts and notices"
 ```
 
 ---
 
-### Task 2: Multi-Agent CLI Portability (`AGENTS.md` & `CLAUDE.md`)
+### Task 2: Multi-Agent CLI Portability (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`)
 
 **Files:**
-- Modify: `AGENTS.md` (replace 9-byte pointer with self-contained instructions)
-- Create: `CLAUDE.md` (entry point for Claude Code)
+- Modify: `AGENTS.md` (make canonical and self-contained)
+- Create: `CLAUDE.md` (entry point for Claude Code referencing `AGENTS.md`)
+- Modify: `GEMINI.md` (reference canonical `AGENTS.md`)
 
-- [ ] **Step 1: Replace `AGENTS.md` with complete, self-contained agent guidelines**
+- [ ] **Step 1: Make `AGENTS.md` the canonical, self-contained universal rulebook**
 
 In `AGENTS.md`:
-Replicate the core contents of `GEMINI.md` so that agent harnesses that do not resolve pointer files (like Claude Code, Codex, or OpenCode) can immediately understand the CareerVault rules, Obsidian flat YAML constraints, non-numeric tags, zero-hallucination ground truth, and the 11 autonomous skills.
+Include the complete vault principles, Markdown-first rules, flat YAML requirements, non-numeric tags, zero-hallucination ground truth, and the 11 autonomous skills. Avoid OS-specific commands (use `pytest tests/ -v` and `python` instead of Windows-only `py -3.11`).
 
-- [ ] **Step 2: Create `CLAUDE.md`**
+- [ ] **Step 2: Create `CLAUDE.md` and update `GEMINI.md`**
 
 In `CLAUDE.md`:
-Provide explicit guidance for Claude Code:
-- Project overview and primary workflows
-- Instructions to inspect `001-background/preferences.json`
-- Listing of the 11 skills in `.agents/skills/`
-- Command to run tests: `py -3.11 -m pytest tests/ -v`
+Add Claude Code specific routing:
+- Points to `AGENTS.md` as canonical rules.
+- Test commands: `pytest tests/ -v`
+- Key directories and workflow summary.
+
+In `GEMINI.md`:
+Add reference pointing to `AGENTS.md` as the canonical source to prevent documentation drift.
 
 - [ ] **Step 3: Commit changes**
 
 ```bash
-git add AGENTS.md CLAUDE.md
-git commit -m "fix(agents): make AGENTS.md self-contained and add CLAUDE.md entry point"
+git add AGENTS.md CLAUDE.md GEMINI.md
+git commit -m "fix(agents): establish canonical AGENTS.md with cross-platform CLAUDE.md and GEMINI.md entry points"
 ```
 
 ---
 
-### Task 3: ATS Semantic Keyword & Skill Matcher (Inspired by Resume-Matcher)
+### Task 3: Verifiable Ground-Truth Integrity Auditor (`scripts/verify_integrity.py`)
+
+**Files:**
+- Create: `scripts/verify_integrity.py`
+- Test: `tests/test_verify_integrity.py`
+
+- [ ] **Step 1: Write failing tests in `tests/test_verify_integrity.py`**
+
+Test requirements:
+1. Every tailored resume bullet must cite a source note ID or path (e.g., `[src: 001-background/projects/cache.md]`).
+2. Numbers/metrics in the bullet (e.g. `45%`, `2M`, `$100k`) must exist in that specific cited note.
+3. Seniority verbs (e.g., `Architected`, `Led`, `Spearheaded`) cannot be used if the cited note says `Assisted`, `Contributed to`, or `Supported`.
+4. Support Markdown, LaTeX, and Typst (`.typ`) files, handling LaTeX escapes (`\%`, `\$`).
+
+```python
+def test_verify_bullet_integrity_catches_unsupported_metrics_and_verbs(tmp_path):
+    from verify_integrity import audit_resume_against_background
+    
+    bg_dir = tmp_path / "001-background"
+    (bg_dir / "projects").mkdir(parents=True)
+    proj_note = bg_dir / "projects" / "cache.md"
+    proj_note.write_text(
+        "---\nid: proj-cache\ntitle: Cache\n---\n"
+        "Contributed to building Redis cache. Reduced query latency by 20% across 500k requests.",
+        encoding="utf-8"
+    )
+    
+    # Resume exaggerates verb ("Architected" instead of "Contributed to") and metric ("45%" instead of "20%")
+    bad_resume = (
+        "- Architected distributed Redis cache, reducing latency by 45% [src: proj-cache]\n"
+    )
+    report = audit_resume_against_background(bad_resume, background_dir=bg_dir)
+    assert report["passed"] is False
+    assert len(report["violations"]) == 2  # 1 verb escalation violation, 1 metric discrepancy violation
+```
+
+- [ ] **Step 2: Run test to verify failure**
+
+Run: `pytest tests/test_verify_integrity.py -v`
+Expected: FAIL
+
+- [ ] **Step 3: Implement `scripts/verify_integrity.py`**
+
+1. Parse resume bullets across Markdown (`- ...`), LaTeX (`\item ...`), and Typst (`- ...`). Strip escapes (`\%`, `\$`).
+2. Extract source citation tag: `[src: <note_id_or_path>]` or HTML comment `<!-- src: <note_id> -->`.
+3. Check that cited note exists in `001-background/`.
+4. Extract all numeric quantities (`\d+(?:\.\d+)?%?`) and check presence in the source note.
+5. Extract action verbs and enforce seniority hierarchy:
+   - Leadership verbs (`led`, `architected`, `spearheaded`, `designed`) require explicit grounding.
+   - Flag escalations where source says `assisted`, `supported`, or `contributed`.
+6. Return structured report + exit code (0 = pass, 1 = violations found).
+
+- [ ] **Step 4: Run test to verify pass**
+
+Run: `pytest tests/test_verify_integrity.py -v`
+Expected: PASS
+
+- [ ] **Step 5: Commit changes**
+
+```bash
+git add scripts/verify_integrity.py tests/test_verify_integrity.py
+git commit -m "feat(integrity): implement deterministic ground-truth auditor with per-bullet note citations"
+```
+
+---
+
+### Task 4: PII Guard & Safe Demo Mode (`setup_vault.py --demo` & `check_pii.py`)
+
+**Files:**
+- Create: `scripts/check_pii.py`
+- Modify: `setup_vault.py`
+- Modify: `.gitignore`
+- Test: `tests/test_check_pii.py`
+- Test: `tests/test_setup_vault.py`
+
+- [ ] **Step 1: Write failing tests in `tests/test_check_pii.py` and `tests/test_setup_vault.py`**
+
+```python
+def test_demo_mode_refuses_to_overwrite_existing_vault(tmp_path):
+    from setup_vault import setup_demo_vault
+    bg_dir = tmp_path / "001-background"
+    (bg_dir / "projects").mkdir(parents=True)
+    (bg_dir / "projects" / "my_real_work.md").write_text("Secret real project", encoding="utf-8")
+    
+    # Must refuse to overwrite non-empty vault
+    result = setup_demo_vault(vault_root=tmp_path)
+    assert result["success"] is False
+    assert "already contains data" in result["message"]
+
+def test_demo_notes_are_explicitly_tagged_demo(tmp_path):
+    from setup_vault import setup_demo_vault
+    result = setup_demo_vault(vault_root=tmp_path, force=True)
+    assert result["success"] is True
+    sample_file = tmp_path / "001-background" / "projects" / "demo-distributed-cache.md"
+    content = sample_file.read_text(encoding="utf-8")
+    assert "demo: true" in content
+```
+
+- [ ] **Step 2: Run tests to verify failure**
+
+Run: `pytest tests/test_check_pii.py tests/test_setup_vault.py::test_demo_mode_refuses_to_overwrite_existing_vault -v`
+Expected: FAIL
+
+- [ ] **Step 3: Implement `scripts/check_pii.py`, `.gitignore` protection, and safe `--demo`**
+
+1. In `.gitignore`:
+   - Add explicit pattern for sensitive candidate files: `001-background/credentials.*`, `001-background/private/`.
+2. In `scripts/check_pii.py`:
+   - Scans staged git files for high-risk secrets (API tokens, private keys, SSN, passport, personal street address).
+   - Verifies that files in `001-background/` are not inadvertently committing private contact info unless `--allow-pii` is specified.
+3. In `setup_vault.py`:
+   - Implement `setup_demo_vault()`:
+     - Checks if `001-background/experiences/` or `projects/` already have user content. If yes, aborts with warning unless `--force` is used.
+     - Writes sample notes with `demo: true` and `[DEMO]` in frontmatter and titles.
+
+- [ ] **Step 4: Run tests to verify pass**
+
+Run: `pytest tests/test_check_pii.py tests/test_setup_vault.py -v`
+Expected: PASS
+
+- [ ] **Step 5: Commit changes**
+
+```bash
+git add scripts/check_pii.py setup_vault.py .gitignore tests/test_check_pii.py tests/test_setup_vault.py
+git commit -m "feat(security): add PII guard check and safe non-destructive demo vault mode"
+```
+
+---
+
+### Task 5: Technical Skill Taxonomy & Keyword Overlap Matcher (Inspired by Resume-Matcher)
 
 **Files:**
 - Modify: `002-cv/scripts/validate_ats.py`
 - Test: `tests/test_validate_ats.py`
 
-- [ ] **Step 1: Write failing tests in `tests/test_validate_ats.py`**
+- [ ] **Step 1: Write failing tests in `tests/test_validate_ats.py` with token disambiguation**
 
 ```python
-def test_extract_technical_keywords():
+def test_taxonomy_word_boundary_and_disambiguation():
     from validate_ats import extract_technical_keywords
-    sample_jd = (
-        "We are looking for a Data Scientist with strong Python, SQL, PyTorch, Docker, "
-        "and AWS experience. Knowledge of Kubernetes, CI/CD, and PostgreSQL is required."
-    )
-    keywords = extract_technical_keywords(sample_jd)
+    # Ambiguous tokens: "Go" (language vs verb), "R" (language vs letter), "C" (language vs letter)
+    text_with_languages = "We require Go, R, Python, and PostgreSQL experience."
+    keywords = extract_technical_keywords(text_with_languages)
+    assert "go" in keywords
+    assert "r" in keywords
     assert "python" in keywords
-    assert "sql" in keywords
-    assert "pytorch" in keywords
-    assert "docker" in keywords
-    assert "aws" in keywords
-    assert "kubernetes" in keywords
     assert "postgresql" in keywords
 
-def test_compare_resume_against_job_description():
-    from validate_ats import compare_resume_to_jd
-    resume_text = (
-        "Software Engineer with experience in Python, SQL, Docker, and PostgreSQL. "
-        "Built predictive models using Scikit-Learn. Reduced query latency by 45% across 2M records."
-    )
-    jd_text = "Looking for Python, SQL, Docker, Kubernetes, PyTorch, and AWS."
-    
-    result = compare_resume_to_jd(resume_text, jd_text)
-    assert result["match_percentage"] > 0
-    assert "python" in result["matched_skills"]
-    assert "sql" in result["matched_skills"]
-    assert "docker" in result["matched_skills"]
-    assert "kubernetes" in result["missing_skills"]
-    assert "pytorch" in result["missing_skills"]
-    assert result["quantified_bullet_ratio"] > 0
+    # The verb "go" should NOT match language Go in lowercase prose
+    prose = "Candidates should go to the office and r-package something."
+    keywords_prose = extract_technical_keywords(prose)
+    assert "go" not in keywords_prose
+
+def test_alias_normalization():
+    from validate_ats import extract_technical_keywords
+    # Postgres and PostgreSQL should normalize to postgresql
+    text = "Experience with Postgres, K8s, and ReactJS."
+    keywords = extract_technical_keywords(text)
+    assert "postgresql" in keywords
+    assert "kubernetes" in keywords
+    assert "react" in keywords
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [ ] **Step 2: Run test to verify failure**
 
-Run: `py -3.11 -m pytest tests/test_validate_ats.py::test_extract_technical_keywords tests/test_validate_ats.py::test_compare_resume_against_job_description -v`
-Expected: FAIL with `ImportError: cannot import name 'extract_technical_keywords'`
+Run: `pytest tests/test_validate_ats.py::test_taxonomy_word_boundary_and_disambiguation -v`
+Expected: FAIL
 
-- [ ] **Step 3: Implement keyword matching and JD comparison in `002-cv/scripts/validate_ats.py`**
+- [ ] **Step 3: Implement taxonomy extraction with regex word boundaries and aliases**
 
-1. Add curated technical skill taxonomy (languages, frameworks, databases, cloud, devops tools adapted from `Resume-Matcher`).
-2. Add `extract_technical_keywords(text: str) -> List[str]`.
-3. Add `calculate_metric_density(text: str) -> Dict[str, Any]` (detecting Google XYZ patterns: numbers, percentages, dollar amounts, ms/sec, scale multipliers).
-4. Add `compare_resume_to_jd(resume_text: str, jd_text: str) -> Dict[str, Any]`.
-5. Add `--job-description` (or `--jd`) argument to the CLI parser and include match results in JSON and text output.
+In `002-cv/scripts/validate_ats.py`:
+1. Define curated technical taxonomy dictionary with aliases:
+   - `{"postgresql": ["postgresql", "postgres"], "kubernetes": ["kubernetes", "k8s"], "react": ["react", "reactjs", "react.js"], ...}`
+2. Handle short ambiguous languages:
+   - `Go`: Match only uppercase `\bGo\b` or `\bGolang\b`.
+   - `R`: Match only `\bR\s*(?:language|programming)?\b` with word boundary or preceded/followed by commas in skills context.
+   - `C`: Match only `\bC\s*(?:programming|language)?\b` or `\bC/C\+\+\b`.
+3. Add `compare_resume_to_jd(resume_text: str, jd_text: str)` calculating exact keyword overlap %, matched skills, and missing skills.
+4. Add `--job-description` flag to `validate_ats.py`.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [ ] **Step 4: Run tests to verify pass**
 
-Run: `py -3.11 -m pytest tests/test_validate_ats.py -v`
+Run: `pytest tests/test_validate_ats.py -v`
 Expected: 100% PASS
 
 - [ ] **Step 5: Commit changes**
 
 ```bash
 git add 002-cv/scripts/validate_ats.py tests/test_validate_ats.py
-git commit -m "feat(ats): add semantic keyword match and skill gap analyzer"
+git commit -m "feat(ats): implement technical taxonomy keyword overlap matcher with token disambiguation"
 ```
 
 ---
 
-### Task 4: Lightning Typst Typesetting Engine & Template (Inspired by RenderCV)
+## Phase 2: Pipeline CRM, Funnel Analytics & Vault Diagnostics
+
+### Task 6: Application Pipeline History Tracking, CRM & Dedicated `pipeline-analytics.md`
 
 **Files:**
-- Create: `002-cv/template.typ`
-- Modify: `002-cv/scripts/compile_cv.py`
-- Modify: `requirements.txt`
-- Test: `tests/test_compile_cv.py`
+- Create: `004-work-opportunities/scripts/pipeline_analytics.py`
+- Create: `004-work-opportunities/pipeline-analytics.md` (separate from Kanban)
+- Modify: `.agents/skills/application-tracker/scripts/manage_pipeline.py`
+- Test: `tests/test_pipeline_analytics.py`
 
-- [ ] **Step 1: Write failing tests in `tests/test_compile_cv.py`**
+- [ ] **Step 1: Write failing tests in `tests/test_pipeline_analytics.py`**
 
 ```python
-def test_detect_typst_compiler():
-    from compile_cv import detect_typst_compiler
-    available = detect_typst_compiler()
-    assert isinstance(available, bool)
-
-def test_build_compile_command_typst(tmp_path):
-    from compile_cv import build_compile_command
-    tex_or_typ = tmp_path / "resume.typ"
-    tex_or_typ.touch()
-    cmd = build_compile_command("typst", tex_or_typ, tmp_path)
-    assert cmd[0] == "typst"
-    assert "compile" in cmd
+def test_funnel_metrics_with_status_history():
+    from pipeline_analytics import calculate_funnel_metrics
+    from datetime import date
+    
+    # An opportunity currently 'rejected' that previously passed 'applied' and 'interview'
+    mock_db = {
+        "opp-1": {
+            "company": "Stripe",
+            "role": "SWE",
+            "status": "rejected",
+            "history": [
+                {"status": "applied", "date": "2026-09-01"},
+                {"status": "interview", "date": "2026-09-15"},
+                {"status": "rejected", "date": "2026-09-28"}
+            ]
+        },
+        "opp-2": {
+            "company": "Google",
+            "role": "DS",
+            "status": "offer",
+            "history": [
+                {"status": "applied", "date": "2026-09-05"},
+                {"status": "interview", "date": "2026-09-20"},
+                {"status": "offer", "date": "2026-10-01"}
+            ]
+        }
+    }
+    
+    metrics = calculate_funnel_metrics(mock_db, reference_date=date(2026, 10, 3))
+    # Applied reached: 2, Interview reached: 2, Offer reached: 1
+    assert metrics["stage_counts"]["applied"] == 2
+    assert metrics["stage_counts"]["interview"] == 2
+    assert metrics["stage_counts"]["offer"] == 1
+    assert metrics["rates"]["applied_to_interview_percent"] == 100.0
+    assert metrics["rates"]["interview_to_offer_percent"] == 50.0
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [ ] **Step 2: Run test to verify failure**
 
-Run: `py -3.11 -m pytest tests/test_compile_cv.py::test_detect_typst_compiler tests/test_compile_cv.py::test_build_compile_command_typst -v`
-Expected: FAIL with `ImportError: cannot import name 'detect_typst_compiler'`
+Run: `pytest tests/test_pipeline_analytics.py -v`
+Expected: FAIL
 
-- [ ] **Step 3: Create `002-cv/template.typ` & update `compile_cv.py`**
+- [ ] **Step 3: Implement status history tracking and separate analytics note**
 
-1. Create `002-cv/template.typ` - A clean, ATS-optimized, modern single-page resume layout using Typst syntax (resembling RenderCV's clean engineering layout with zero two-column parsing bugs).
-2. In `compile_cv.py`:
-   - Add `"typst"` to `SUPPORTED_COMPILERS`.
-   - Support compiling `.typ` files either via CLI `typst compile <input> <output>` or dynamically via Python `import typst; typst.compile(...)`.
-   - Update `--compiler` CLI flag to accept `typst`.
-3. Add `typst>=0.11.0` to `requirements.txt`.
+1. In `manage_pipeline.py`:
+   - When status changes, append `{"status": new_status, "date": today_iso}` to `history` array in `opportunities.json`.
+2. In `pipeline_analytics.py`:
+   - Calculate stage transition rates based on `history` traversal rather than current status snapshot.
+   - Display both **absolute counts** and **percentages**: e.g., `Interview -> Offer: 1 / 2 (50.0%)`.
+   - Identify stale applications (in `applied` or `oa_received` for > 14 days without history movement).
+   - Write analytics, stale alerts, and Mermaid diagram to dedicated `004-work-opportunities/pipeline-analytics.md` to avoid corrupting `application-pipeline.md` Kanban syntax.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [ ] **Step 4: Run test to verify pass**
 
-Run: `py -3.11 -m pytest tests/test_compile_cv.py -v`
-Expected: 100% PASS
+Run: `pytest tests/test_pipeline_analytics.py -v`
+Expected: PASS
 
 - [ ] **Step 5: Commit changes**
 
 ```bash
-git add 002-cv/template.typ 002-cv/scripts/compile_cv.py requirements.txt tests/test_compile_cv.py
-git commit -m "feat(cv): integrate lightweight Typst typesetting engine alongside LaTeX"
+git add 004-work-opportunities/scripts/pipeline_analytics.py 004-work-opportunities/pipeline-analytics.md tests/test_pipeline_analytics.py
+git commit -m "feat(pipeline): add historical stage tracking, stale alerts, and dedicated pipeline-analytics.md"
 ```
 
 ---
 
-### Task 5: Vault Health & Diagnostics Suite (`--doctor`) (Inspired by career-ops)
+### Task 7: Vault Diagnostics Suite (`--doctor`) with Offline/Online Modes
 
 **Files:**
 - Modify: `setup_vault.py`
@@ -280,224 +403,98 @@ git commit -m "feat(cv): integrate lightweight Typst typesetting engine alongsid
 - [ ] **Step 1: Write failing tests in `tests/test_setup_vault.py`**
 
 ```python
-def test_run_doctor_diagnostics():
+def test_run_doctor_offline_does_not_call_network():
     from setup_vault import run_doctor_diagnostics
-    report = run_doctor_diagnostics()
+    # Running with check_network=False must be fast and 100% deterministic (no HTTP pings)
+    report = run_doctor_diagnostics(check_network=False)
     assert "python" in report
     assert "dependencies" in report
     assert "compilers" in report
-    assert "feeds" in report
-    assert isinstance(report["all_passed"], bool)
+    assert report["network_checked"] is False
+    assert report["required_passed"] is True
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [ ] **Step 2: Run test to verify failure**
 
-Run: `py -3.11 -m pytest tests/test_setup_vault.py::test_run_doctor_diagnostics -v`
-Expected: FAIL with `ImportError: cannot import name 'run_doctor_diagnostics'`
+Run: `pytest tests/test_setup_vault.py::test_run_doctor_offline_does_not_call_network -v`
+Expected: FAIL
 
-- [ ] **Step 3: Implement `run_doctor_diagnostics()` in `setup_vault.py`**
+- [ ] **Step 3: Implement `run_doctor_diagnostics` in `setup_vault.py`**
 
-Add `--doctor` CLI argument to `setup_vault.py`.
-The diagnostic suite will verify:
-1. Python version ($\ge 3.11$).
-2. Core dependencies installed (`pypdfium2`, `pdfplumber`, `pytest`, `fastapi`, `uvicorn`).
-3. Compiler status (`typst`, `tectonic`, `pdflatex`, `xelatex`).
-4. Obsidian CLI status (`Obsidian.com` in PATH).
-5. Ground truth integrity (`001-background/preferences.json` and profile readability).
-6. Opportunity feed connectivity (pinging raw GitHub URLs in `sources.json`).
-Print a clean ASCII / emoji report table.
+1. Distinguish between **Required Checks** and **Optional Checks**:
+   - Required: Python $\ge$ 3.11, core packages (`pypdfium2`, `pdfplumber`, `fastapi`, `uvicorn`, `pytest`).
+   - Optional: At least one LaTeX compiler OR Typst installed, Obsidian CLI in PATH.
+2. Add `check_network=False` default for tests, enabled via `--check-network` on CLI.
+3. Emit structured diagnostic summary table.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [ ] **Step 4: Run test to verify pass**
 
-Run: `py -3.11 -m pytest tests/test_setup_vault.py -v`
-Expected: 100% PASS
+Run: `pytest tests/test_setup_vault.py -v`
+Expected: PASS
 
 - [ ] **Step 5: Commit changes**
 
 ```bash
 git add setup_vault.py tests/test_setup_vault.py
-git commit -m "feat(setup): add vault doctor diagnostic suite"
+git commit -m "feat(setup): implement vault doctor with offline-safe test modes"
 ```
 
 ---
 
-## Phase 2: Verifiable Integrity & Data Privacy (The Killer Differentiator)
+## Phase 3: Autonomous Intelligence, Fit Scoring & Discovery
 
-### Task 6: Verifiable Ground-Truth Integrity Auditor (`verify_integrity.py`)
-
-**Files:**
-- Create: `scripts/verify_integrity.py`
-- Test: `tests/test_verify_integrity.py`
-
-- [ ] **Step 1: Write failing tests in `tests/test_verify_integrity.py`**
-
-```python
-def test_verify_bullet_integrity_finds_unsupported_claims(tmp_path):
-    from verify_integrity import audit_resume_against_background
-    
-    # Background note contains verified Redis and Scikit-Learn project
-    bg_dir = tmp_path / "001-background"
-    (bg_dir / "projects").mkdir(parents=True)
-    proj_note = bg_dir / "projects" / "distributed-cache.md"
-    proj_note.write_text("# Distributed Cache\nBuilt distributed cache with Redis. Reduced query latency by 45%.", encoding="utf-8")
-    
-    # Resume contains a hallucinated/fabricated skill: "Kubernetes cluster architect"
-    resume_text = (
-        "- Built distributed cache with Redis, reducing query latency by 45%.\n"
-        "- Architected multi-region Kubernetes cluster supporting 10M DAU with zero downtime.\n"
-    )
-    
-    report = audit_resume_against_background(resume_text, background_dir=bg_dir)
-    assert report["total_bullets"] == 2
-    assert report["verified_bullets"] == 1
-    assert report["unverified_bullets"] == 1
-    assert "Kubernetes" in report["unverified_claims"][0]
-```
-
-- [ ] **Step 2: Run test to verify failure**
-
-Run: `py -3.11 -m pytest tests/test_verify_integrity.py -v`
-Expected: FAIL with `ModuleNotFoundError: No module named 'verify_integrity'`
-
-- [ ] **Step 3: Implement `scripts/verify_integrity.py`**
-
-1. Reads all verified Markdown files under `001-background/` (`experiences/`, `projects/`, `education/`).
-2. Extracts verified terms, technologies, metrics, and achievements into an indexed knowledge corpus.
-3. For any candidate resume (Markdown or LaTeX), decomposes bullet points and verifies that each substantive technical noun, system name, and metric has an explicit antecedent in `001-background/`.
-4. Emits a clean verification report:
-   - Green: 100% Grounded.
-   - Red: Unverified Claim Detected (flags line and suggested source note or removal).
-5. CLI exit code 0 if verified, 1 if unverified claims found (enabling automated CI testing).
-
-- [ ] **Step 4: Run test to verify pass**
-
-Run: `py -3.11 -m pytest tests/test_verify_integrity.py -v`
-Expected: PASS
-
-- [ ] **Step 5: Commit changes**
-
-```bash
-git add scripts/verify_integrity.py tests/test_verify_integrity.py
-git commit -m "feat(integrity): add verifiable ground-truth auditor to prevent ungrounded claims"
-```
-
----
-
-### Task 7: PII Guard & Interactive Demo Mode (`--demo` & `check_pii.py`)
-
-**Files:**
-- Create: `scripts/check_pii.py`
-- Modify: `setup_vault.py`
-- Test: `tests/test_check_pii.py`
-
-- [ ] **Step 1: Write failing tests in `tests/test_check_pii.py`**
-
-```python
-def test_detect_exposed_pii():
-    from check_pii import scan_for_pii
-    clean_sample = "Candidate Name: Alex Rivera\nEmail: alex.candidate@example.com\nPhone: +1 555 0100"
-    assert scan_for_pii(clean_sample)["has_high_risk_pii"] is False
-    
-    leaked_sample = "Social Security Number: 123-45-6789\nPassport: 987654321\nHome Address: 742 Evergreen Terrace"
-    result = scan_for_pii(leaked_sample)
-    assert result["has_high_risk_pii"] is True
-    assert "ssn" in result["detected_types"]
-```
-
-- [ ] **Step 2: Run test to verify failure**
-
-Run: `py -3.11 -m pytest tests/test_check_pii.py -v`
-Expected: FAIL with `ModuleNotFoundError: No module named 'check_pii'`
-
-- [ ] **Step 3: Implement `scripts/check_pii.py` & `--demo` mode in `setup_vault.py`**
-
-1. Implement `scripts/check_pii.py`:
-   - Scans commits/files for high-risk PII (SSN, national IDs, real street addresses, API keys, private auth tokens).
-   - Designed to run as a pre-commit hook or standalone CLI command.
-2. In `setup_vault.py`:
-   - Add `--demo` flag that populates `001-background/` with a complete, fictitious student profile ("Alex Rivera", UC Berkeley / Data Science, 2 sample projects, 1 sample internship).
-   - Allows users or reviewers to clone the repo and immediately test the entire pipeline without inputting private personal data.
-
-- [ ] **Step 4: Run test to verify pass**
-
-Run: `py -3.11 -m pytest tests/test_check_pii.py -v`
-Expected: PASS
-
-- [ ] **Step 5: Commit changes**
-
-```bash
-git add scripts/check_pii.py setup_vault.py tests/test_check_pii.py
-git commit -m "feat(security): add PII guard check and interactive demo vault mode"
-```
-
----
-
-## Phase 3: Autonomous Intelligence & Advanced Discovery
-
-### Task 8: On-Demand Multi-Board Live Scraping Adapter via JobSpy
+### Task 8: On-Demand Multi-Board Live Scraping Adapter via JobSpy (Indeed-First)
 
 **Files:**
 - Create: `004-work-opportunities/scripts/adapters/jobspy_adapter.py`
 - Modify: `004-work-opportunities/scripts/scan_opportunities.py`
-- Modify: `requirements.txt`
+- Create: `requirements-optional.txt`
 - Test: `tests/test_jobspy_adapter.py`
 
-- [ ] **Step 1: Write failing tests in `tests/test_jobspy_adapter.py`**
+- [ ] **Step 1: Write failing tests in `tests/test_jobspy_adapter.py` with caching and normalization**
 
 ```python
-def test_jobspy_adapter_normalization():
-    from adapters.jobspy_adapter import normalize_jobspy_job
-    mock_jobspy_row = {
-        "title": "Machine Learning Engineer",
-        "company": "Anthropic",
-        "job_url": "https://www.linkedin.com/jobs/view/12345",
-        "location": "San Francisco, CA",
-        "is_remote": True,
-        "date_posted": "2026-10-01",
-        "min_amount": 160000,
-        "max_amount": 220000,
-        "currency": "USD",
-        "description": "Building next-generation LLM systems."
-    }
-    normalized = normalize_jobspy_job(mock_jobspy_row, source_name="LinkedIn")
-    assert normalized["role"] == "Machine Learning Engineer"
-    assert normalized["company"] == "Anthropic"
-    assert normalized["url"] == "https://www.linkedin.com/jobs/view/12345"
-    assert "San Francisco" in normalized["location"]
-    assert normalized["is_remote"] is True
+def test_jobspy_defaults_to_indeed_and_respects_cache(tmp_path):
+    from adapters.jobspy_adapter import fetch_live_jobs
+    
+    # Should default to indeed and cache queries locally
+    cache_file = tmp_path / "job_cache.json"
+    jobs = fetch_live_jobs("Data Scientist", "Remote", cache_path=cache_file, mock_data=[
+        {"title": "Data Scientist", "company": "Acme", "job_url": "https://indeed.com/viewjob?jk=123", "location": "Remote"}
+    ])
+    assert len(jobs) == 1
+    assert cache_file.exists()
 ```
 
 - [ ] **Step 2: Run test to verify failure**
 
-Run: `py -3.11 -m pytest tests/test_jobspy_adapter.py -v`
+Run: `pytest tests/test_jobspy_adapter.py -v`
 Expected: FAIL
 
-- [ ] **Step 3: Implement `jobspy_adapter.py` and `--live` flag in `scan_opportunities.py`**
+- [ ] **Step 3: Implement `jobspy_adapter.py`**
 
-1. Create `004-work-opportunities/scripts/adapters/jobspy_adapter.py`:
-   - Safely import `jobspy.scrape_jobs`.
-   - Function `fetch_live_jobs(search_term: str, location: str, results_wanted: int = 15, sites: list = None) -> list`.
-   - Normalize output into CareerVault's canonical schema.
-2. In `scan_opportunities.py`:
-   - Add `--live` flag with `--query` and `--live-location`.
-   - When `--live` is provided, invoke `fetch_live_jobs` and tier listings dynamically against `preferences.json`.
-3. Add `python-jobspy` to `requirements.txt`.
+1. Create `requirements-optional.txt` containing `python-jobspy>=1.1.0`.
+2. In `jobspy_adapter.py`:
+   - Default scraping source: `["indeed"]` (highest reliability, lowest bot blocking).
+   - Make LinkedIn opt-in via `--include-linkedin` flag.
+   - Implement local 24-hour file-based cache to avoid repeated requests.
+   - Graceful fallback: if scraping is rate-limited, emit clean warning instead of crashing.
 
 - [ ] **Step 4: Run test to verify pass**
 
-Run: `py -3.11 -m pytest tests/test_jobspy_adapter.py -v`
+Run: `pytest tests/test_jobspy_adapter.py -v`
 Expected: PASS
 
 - [ ] **Step 5: Commit changes**
 
 ```bash
-git add 004-work-opportunities/scripts/adapters/jobspy_adapter.py 004-work-opportunities/scripts/scan_opportunities.py requirements.txt tests/test_jobspy_adapter.py
-git commit -m "feat(scout): add JobSpy live multi-board scraper adapter"
+git add 004-work-opportunities/scripts/adapters/jobspy_adapter.py requirements-optional.txt tests/test_jobspy_adapter.py
+git commit -m "feat(scout): add Indeed-first JobSpy live scraping adapter with local caching"
 ```
 
 ---
 
-### Task 9: Adversarial "Drafter-Reviewer" Agent Skill Workflow (Inspired by ai-job-search)
+### Task 9: Adversarial "Drafter-Reviewer" Agent Skill with Deterministic Integrity Audit
 
 **Files:**
 - Create: `003-extra/prompts/adversarial-recruiter-reviewer-prompt.md`
@@ -505,32 +502,28 @@ git commit -m "feat(scout): add JobSpy live multi-board scraper adapter"
 
 - [ ] **Step 1: Create `adversarial-recruiter-reviewer-prompt.md`**
 
-Define the adversarial prompt rubric:
-1. Role: Senior Principal Recruiter & Hiring Committee Bar Raiser.
-2. Attack Criteria:
-   - Check every bullet against `001-background/` for 100% factual grounding (reject hallucinations).
-   - Enforce Google XYZ structure (`Accomplished [X], measured by [Y], by doing [Z]`).
-   - Check ATS single-page word budget (350–700 words max).
-   - Penalize generic buzzwords ("synergized", "hard worker", "passionate").
-   - Output structured PASS/FAIL critique and required line-by-line revisions.
+Incorporate Claude's requirement:
+- The Drafter generates bullets with `[src: <note_id>]` citations.
+- The Reviewer runs `scripts/verify_integrity.py` deterministically to reject ungrounded bullets.
+- The Reviewer attacks formatting, length, buzzwords, and Google XYZ compliance.
 
 - [ ] **Step 2: Update `.agents/skills/tailored-cv/SKILL.md`**
 
-Add instructions for running a 2-stage subagent workflow:
-- Step 1: Drafter generates initial CV draft from JD and `001-background/`.
-- Step 2: Reviewer audits draft using `adversarial-recruiter-reviewer-prompt.md`.
-- Step 3: Drafter incorporates revisions before presenting to candidate.
+Add instructions for running the 3-step loop:
+1. Drafter generates cited draft.
+2. Script `verify_integrity.py` validates citations and numbers against `001-background/`.
+3. Reviewer prompts corrections if integrity check fails or tone is weak.
 
 - [ ] **Step 3: Commit changes**
 
 ```bash
 git add 003-extra/prompts/adversarial-recruiter-reviewer-prompt.md .agents/skills/tailored-cv/SKILL.md
-git commit -m "feat(skills): introduce adversarial drafter-reviewer workflow in tailored-cv"
+git commit -m "feat(skills): introduce adversarial drafter-reviewer loop with deterministic integrity auditor"
 ```
 
 ---
 
-### Task 10: 10-Dimensional Weighted Opportunity Scoring Rubric (Inspired by career-ops)
+### Task 10: Hard-Gated Opportunity Evaluation & Scoring Rubric
 
 **Files:**
 - Modify: `004-work-opportunities/scripts/scan_opportunities.py`
@@ -539,205 +532,110 @@ git commit -m "feat(skills): introduce adversarial drafter-reviewer workflow in 
 - [ ] **Step 1: Write failing tests in `tests/test_scan_opportunities.py`**
 
 ```python
-def test_multidimensional_scoring_calculation():
-    from scan_opportunities import calculate_opportunity_score
-    mock_opp = {
-        "company": "Google",
-        "role": "Data Scientist Intern",
-        "location": "Mountain View, CA",
+def test_hard_eligibility_gate_disqualifies_before_scoring():
+    from scan_opportunities import evaluate_opportunity_holistic
+    
+    # An opportunity with a visa requirement that candidate cannot fulfill
+    opp = {
+        "company": "Defense Tech Corp",
+        "role": "SWE Intern",
+        "location": "USA (US Citizenship Required)",
         "terms": "Summer 2027",
-        "description": "Python, SQL, Machine Learning, BigQuery, PyTorch.",
-        "compensation": "$65/hr",
-        "is_remote": False
+        "description": "Python, C++, Top Secret Clearance required"
     }
-    score_data = calculate_opportunity_score(mock_opp)
-    assert "total_score" in score_data
-    assert "grade" in score_data  # e.g. "A", "B", "C"
-    assert "breakdown" in score_data
-    assert score_data["total_score"] >= 0 and score_data["total_score"] <= 100
+    result = evaluate_opportunity_holistic(opp, candidate_is_us_authorized=False)
+    # Must be disqualified immediately with 0 score, NOT score 80+
+    assert result["is_eligible"] is False
+    assert result["score"] == 0
+    assert "citizenship" in result["disqualification_reason"].lower()
 ```
 
 - [ ] **Step 2: Run test to verify failure**
 
-Run: `py -3.11 -m pytest tests/test_scan_opportunities.py::test_multidimensional_scoring_calculation -v`
+Run: `pytest tests/test_scan_opportunities.py::test_hard_eligibility_gate_disqualifies_before_scoring -v`
 Expected: FAIL
 
-- [ ] **Step 3: Implement 10-factor weighted scoring in `scan_opportunities.py`**
+- [ ] **Step 3: Implement hard eligibility pre-filtering and holistic fit scoring**
 
-Implement scoring across:
-1. Technical stack match (25 pts)
-2. Compensation vs. candidate floor (20 pts)
-3. Modality alignment (Remote/Hybrid/Onsite) (15 pts)
-4. Visa / sponsorship viability (15 pts)
-5. Graduation timeline fit (10 pts)
-6. Company tier & prestige multiplier (15 pts)
-Output integer score (0–100) and letter grade (A+, A, B, C, D, F).
+In `scan_opportunities.py`:
+1. **Gate 1: Hard Eligibility Filter**:
+   - Work authorization & visa sponsorship (immediate disqualification if ineligible).
+   - Graduation term mismatch (immediate disqualification).
+   - Disallowed industries (crypto, gambling, etc.).
+2. **Gate 2: Holistic Fit Scoring (0–100) on Eligible Jobs**:
+   - Technical domain alignment (35 pts).
+   - Location & modality match (Remote/Hybrid/Onsite) (25 pts).
+   - Compensation vs floor (20 pts).
+   - Company tier & growth potential (20 pts).
+3. If description is empty from a feed, mark `confidence: "low"` and recommend fetching JD.
 
 - [ ] **Step 4: Run tests to verify pass**
 
-Run: `py -3.11 -m pytest tests/test_scan_opportunities.py -v`
+Run: `pytest tests/test_scan_opportunities.py -v`
 Expected: 100% PASS
 
 - [ ] **Step 5: Commit changes**
 
 ```bash
 git add 004-work-opportunities/scripts/scan_opportunities.py tests/test_scan_opportunities.py
-git commit -m "feat(scout): implement 10-dimensional opportunity evaluation rubric"
+git commit -m "feat(scout): implement hard eligibility pre-filtering and holistic fit scoring"
 ```
 
 ---
 
-## Phase 4: Ecosystem Portability, Pipeline CRM & Analytics
+## Phase 4: CI/CD Quality Gates, Typst Engine & Ecosystem Bridges
 
-### Task 11: Universal JSON Resume & LinkedIn Data Bridge
+### Task 11: CI-Driven Badges, GitHub Actions & README Polish
 
 **Files:**
-- Create: `001-background/scripts/import_jsonresume.py`
-- Test: `tests/test_import_jsonresume.py`
+- Create: `.github/workflows/ci.yml`
+- Modify: `README.md`
 
-- [ ] **Step 1: Write failing tests in `tests/test_import_jsonresume.py`**
+- [ ] **Step 1: Create `.github/workflows/ci.yml`**
 
-```python
-def test_import_jsonresume_to_vault_markdown(tmp_path):
-    from import_jsonresume import parse_jsonresume_to_notes
-    sample_resume_json = {
-        "basics": {
-            "name": "Alex Candidate",
-            "email": "alex@example.com",
-            "profiles": [{"network": "GitHub", "url": "https://github.com/alex"}]
-        },
-        "work": [{
-            "name": "Acme Corp",
-            "position": "Software Engineer Intern",
-            "startDate": "2025-06-01",
-            "endDate": "2025-08-31",
-            "summary": "Built distributed caching layer.",
-            "highlights": ["Reduced latency by 35% using Redis"]
-        }],
-        "projects": [{
-            "name": "NeuralSearch",
-            "description": "Vector search engine using Qdrant and Python.",
-            "highlights": ["Indexed 1M embeddings in <2 minutes"]
-        }]
-    }
-    notes = parse_jsonresume_to_notes(sample_resume_json)
-    assert len(notes["experiences"]) == 1
-    assert len(notes["projects"]) == 1
-    assert "Alex Candidate" in notes["profile"]["name"]
-```
+Configure GitHub Actions to run on push/PR:
+- Step 1: Install Python 3.11 and dependencies.
+- Step 2: Run `pytest tests/ -v`.
+- Step 3: Run `python scripts/check_pii.py`.
+- Step 4: Run `python scripts/verify_integrity.py --demo`.
 
-- [ ] **Step 2: Run test to verify failure**
+- [ ] **Step 2: Update README.md claims and badges**
 
-Run: `py -3.11 -m pytest tests/test_import_jsonresume.py -v`
-Expected: FAIL
+- Replace static "ATS 100% Parseable" badge with dynamic CI status and realistic copy: `ATS-Optimized & Validated`.
+- Update README with Quickstart, `--demo` mode, and `--doctor` troubleshooting.
 
-- [ ] **Step 3: Implement `import_jsonresume.py`**
-
-1. Parse official schema from `jsonresume.org`.
-2. Convert work items into `001-background/experiences/<company>-<role>.md` using the Google XYZ blueprint.
-3. Convert project items into `001-background/projects/<project>.md`.
-4. Update `001-background/preferences.json` candidate profile.
-
-- [ ] **Step 4: Run test to verify pass**
-
-Run: `py -3.11 -m pytest tests/test_import_jsonresume.py -v`
-Expected: PASS
-
-- [ ] **Step 5: Commit changes**
+- [ ] **Step 3: Commit changes**
 
 ```bash
-git add 001-background/scripts/import_jsonresume.py tests/test_import_jsonresume.py
-git commit -m "feat(background): add JSON Resume standard importer"
+git add .github/workflows/ci.yml README.md
+git commit -m "ci: add GitHub Actions workflow and update README with realistic ATS badges"
 ```
 
 ---
 
-### Task 12: Application Pipeline CRM: Stale Alerts, Ghost Job Pruning & Funnel Analytics
+### Task 12: Lightning Typst Typesetting Engine & Template (Optional/Deferred)
 
 **Files:**
-- Create: `004-work-opportunities/scripts/pipeline_analytics.py`
-- Modify: `004-work-opportunities/scripts/prune_opportunities.py`
-- Modify: `004-work-opportunities/application-pipeline.md`
-- Test: `tests/test_pipeline_analytics.py`
+- Create: `002-cv/template.typ`
+- Modify: `002-cv/scripts/compile_cv.py`
+- Modify: `002-cv/scripts/generate_resume_tex.py` (add Typst data generator)
+- Test: `tests/test_compile_cv.py`
 
-- [ ] **Step 1: Write failing tests in `tests/test_pipeline_analytics.py`**
-
-```python
-def test_calculate_pipeline_funnel_metrics():
-    from pipeline_analytics import calculate_funnel_metrics
-    mock_db = {
-        "opp-1": {"status": "applied", "company": "Apple", "updated_at": "2026-09-01"},
-        "opp-2": {"status": "oa_received", "company": "Google", "updated_at": "2026-10-01"},
-        "opp-3": {"status": "interview", "company": "Meta", "updated_at": "2026-10-02"},
-        "opp-4": {"status": "rejected", "company": "Amazon", "updated_at": "2026-09-15"},
-        "opp-5": {"status": "offer", "company": "Stripe", "updated_at": "2026-10-03"}
-    }
-    stats = calculate_funnel_metrics(mock_db)
-    assert stats["total_tracked"] == 5
-    assert stats["active_pipeline"] == 3
-    assert stats["offer_rate_percent"] > 0
-    assert "mermaid_funnel" in stats
-    assert len(stats["stale_applications"]) >= 1  # Flag applications older than 14 days without movement
-```
-
-- [ ] **Step 2: Run test to verify failure**
-
-Run: `py -3.11 -m pytest tests/test_pipeline_analytics.py -v`
-Expected: FAIL
-
-- [ ] **Step 3: Implement `pipeline_analytics.py` & enhance `prune_opportunities.py`**
-
-1. In `pipeline_analytics.py`:
-   - Compute conversion rates (Applied $\to$ Screen, Screen $\to$ Interview, Interview $\to$ Offer).
-   - Detect stale applications (e.g. status `applied` or `oa_received` for > 14 days) and recommend follow-up outreach.
-   - Generate Mermaid funnel diagram and stats summary embedded into `application-pipeline.md`.
-2. In `prune_opportunities.py`:
-   - Add HTTP head/status check to verify if listing URLs return 404 or expired markers, automatically moving dead/ghost listings to `archived_opportunities.json`.
-
-- [ ] **Step 4: Run test to verify pass**
-
-Run: `py -3.11 -m pytest tests/test_pipeline_analytics.py -v`
-Expected: PASS
-
-- [ ] **Step 5: Commit changes**
+- [ ] **Step 1: Create `002-cv/template.typ` and Typst rendering in `compile_cv.py`**
+- [ ] **Step 2: Add tests in `tests/test_compile_cv.py`**
+- [ ] **Step 3: Verify pass and commit**
 
 ```bash
-git add 004-work-opportunities/scripts/pipeline_analytics.py 004-work-opportunities/scripts/prune_opportunities.py tests/test_pipeline_analytics.py
-git commit -m "feat(pipeline): add pipeline funnel analytics, stale alerts, and ghost job pruner"
+git add 002-cv/template.typ 002-cv/scripts/compile_cv.py tests/test_compile_cv.py
+git commit -m "feat(cv): add optional Typst typesetting engine alongside LaTeX"
 ```
 
 ---
 
-## Verification & Final Quality Gate
+## Final Verification & Quality Gate
 
-To confirm full system integrity after all tasks are completed:
-
-1. **Unit & Integration Suite**:
-   ```bash
-   py -3.11 -m pytest tests/ -v
-   ```
-   *Expected:* All 79 original tests + new tests pass (approx. 95+ total tests passing).
-
-2. **Full System Diagnostic**:
-   ```bash
-   python setup_vault.py --doctor
-   ```
-   *Expected:* All green checkmarks for Python, compilers, Obsidian CLI, and feed connectivity.
-
-3. **Verifiable Ground-Truth Integrity Check**:
-   ```bash
-   python scripts/verify_integrity.py
-   ```
-   *Expected:* All resume bullets verified against `001-background/`.
-
-4. **PII Safety Audit**:
-   ```bash
-   python scripts/check_pii.py
-   ```
-   *Expected:* Zero exposed sensitive credentials or private personal data in repo files.
-
-5. **Git Cleanliness**:
-   ```bash
-   git status
-   ```
-   *Expected:* Clean working tree, on branch `feat/ecosystem-integrations-roadmap`.
+1. **Test Suite**: `pytest tests/ -v` (100% passing across all old and new tests).
+2. **Ground-Truth Integrity**: `python scripts/verify_integrity.py --demo` (Pass).
+3. **PII Safety**: `python scripts/check_pii.py` (Pass).
+4. **Offline Doctor**: `python setup_vault.py --doctor` (Pass).
+5. **Git Cleanliness**: On `feat/ecosystem-integrations-roadmap`, clean working directory.
