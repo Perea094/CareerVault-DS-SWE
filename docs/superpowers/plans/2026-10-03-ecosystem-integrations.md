@@ -1,8 +1,8 @@
-# Ecosystem Integrations & Architectural Evolution Plan (Definitive Specification - Rev 5)
+# Ecosystem Integrations & Architectural Evolution Plan (Definitive Specification - Rev 6)
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Combine the verified strengths of upstream open-source tools (`Resume-Matcher`, `career-ops`, `ai-job-search`) into a unified career operating system with a deterministic ground-truth mechanical gate for LaTeX and Markdown resumes, candidate-conditioned eligibility evaluation, atomic multi-writer database concurrency, and verifiable multi-agent CLI portability.
+**Goal:** Combine the verified strengths of upstream open-source tools (`srbhr/Resume-Matcher`, `santifer/career-ops`, `MadsLorentzen/ai-job-search`) into a unified career operating system with a deterministic ground-truth mechanical gate for LaTeX and Markdown resumes, candidate-conditioned eligibility evaluation, atomic multi-writer database concurrency, and verifiable multi-agent CLI portability.
 
 ---
 
@@ -10,29 +10,42 @@
 
 | Upstream Project & License | Author & Repository | Upstream Capability | CareerVault Resolution | Technical Rationale & Adaptation Scope |
 |---|---|---|---|---|
-| **Resume-Matcher**<br>`Apache-2.0` | Saurabh Rai<br>`saurabh500/Resume-Matcher` | Curated technical keyword dictionaries & taxonomy | **ADAPT** | Extracted canonical Data Science & SWE keywords into `002-cv/scripts/taxonomy.py`. Added punctuation lookaheads (`C++`, `C#`, `.NET`), fail-open unrecognized entity detection, and prominent Apache 2.0 §4(b) in-file notice. |
-| **Resume-Matcher**<br>`Apache-2.0` | Saurabh Rai<br>`saurabh500/Resume-Matcher` | Vector DB (Qdrant/Chroma) & Streamlit UI | **DEFER** | Defer vector DB dependencies (~2GB footprint). CareerVault prioritizes lightweight local CLI execution and Markdown-native storage. |
-| **Resume-Matcher**<br>`Apache-2.0` | Saurabh Rai<br>`saurabh500/Resume-Matcher` | Resume vs. JD keyword overlap scoring | **ADAPT** | Ported into `002-cv/scripts/validate_ats.py` (`compare_resume_to_jd`) for deterministic ATS keyword density without heavy ML embedding overhead. |
-| **career-ops**<br>`MIT` | Santiago Fernández de Valderrama<br>`santifer/career-ops` | Diagnostic environment doctor (`--doctor`) | **ADAPT** | Ported diagnostic concepts into `setup_vault.py` (`run_doctor_diagnostics`) with offline-safe test execution and separation of required vs. optional compilers. |
-| **career-ops**<br>`MIT` | Santiago Fernández de Valderrama<br>`santifer/career-ops` | Obsidian Kanban pipeline & application tracking | **ADAPT** | Integrated into `.agents/skills/application-tracker/` and `004-work-opportunities/` using flat YAML Obsidian properties and atomic concurrency locks. |
+| **Resume-Matcher**<br>`Apache-2.0` | Saurabh Rai<br>`srbhr/Resume-Matcher` | Curated technical keyword dictionaries & taxonomy | **ADAPT** | Extract canonical Data Science & SWE keywords into `002-cv/scripts/taxonomy.py`. Add punctuation lookaheads (`C++`, `C#`, `.NET`), context gating for short names (`Go`, `R`, `C`), fail-open entity detection, and prominent Apache 2.0 §4(b) in-file notice. |
+| **Resume-Matcher**<br>`Apache-2.0` | Saurabh Rai<br>`srbhr/Resume-Matcher` | Vector DB (Qdrant/Chroma) & Streamlit UI | **DEFER** | Defer vector DB dependencies (~2GB footprint). CareerVault prioritizes lightweight local CLI execution and Markdown-native storage. |
+| **Resume-Matcher**<br>`Apache-2.0` | Saurabh Rai<br>`srbhr/Resume-Matcher` | Resume vs. JD keyword overlap scoring | **ADAPT** | Port into `002-cv/scripts/validate_ats.py` (`compare_resume_to_jd`) for deterministic ATS keyword density without heavy ML embedding overhead. |
+| **career-ops**<br>`MIT` | Santiago Fernández de Valderrama<br>`santifer/career-ops` | Diagnostic environment doctor (`--doctor`) | **ADAPT** | Port diagnostic concepts into `setup_vault.py` (`run_doctor_diagnostics`) with offline-safe test execution and separation of required vs. optional compilers. |
+| **career-ops**<br>`MIT` | Santiago Fernández de Valderrama<br>`santifer/career-ops` | Obsidian Kanban pipeline & application tracking | **ADAPT** | Integrate into `.agents/skills/application-tracker/` and `004-work-opportunities/` using flat YAML Obsidian properties and atomic concurrency locks. |
 | **career-ops**<br>`MIT` | Santiago Fernández de Valderrama<br>`santifer/career-ops` | Live headless browser scraping | **DEFER** | Browser scraping is fragile against anti-bot challenges and DOM churn. CareerVault uses structured raw markdown feeds from 19 tracked repos in `sources.json`. |
-| **ai-job-search**<br>`MIT` | Mads Lorentzen<br>`MadsLorentzen/ai-job-search` | Drafter-Reviewer prompting pattern | **ADAPT** | Adapted into `003-extra/prompts/adversarial-recruiter-reviewer-prompt.md` and `.agents/skills/tailored-cv/`, coupling the reviewer to deterministic CLI gate enforcement. |
+| **ai-job-search**<br>`MIT` | Mads Lorentzen<br>`MadsLorentzen/ai-job-search` | Drafter-Reviewer prompting pattern | **ADAPT** | Adapt into `003-extra/prompts/adversarial-recruiter-reviewer-prompt.md` and `.agents/skills/tailored-cv/`, coupling the reviewer to deterministic CLI gate enforcement. |
 | **RenderCV / Typst**<br>`MIT / Apache-2.0` | Upstream Ecosystem | Alternate typesetting backends | **DEFER** | Defer in favor of Markdown-first drafting with LaTeX (`.tex`) final compilation, preserving precise 1-page ATS geometry and micro-typography. |
-| **JSON Resume**<br>`MIT` | Open Source Standard | Standardized JSON resume format | **ADAPT** | Supported in `002-cv/scripts/generate_resume_tex.py` (`render_json_resume_to_tex`) for unidirectional rendering; bidirectional syncing deferred. |
+| **JSON Resume**<br>`MIT` | Open Source Standard | Standardized JSON resume schema | **DEFER** | Defer bidirectional synchronization to future schema standardization milestones. |
 
 ---
 
 ## 2. Truth in Advertising, Gating Scope & Provenance
 
 1. **Gating Surface Area**:
-   - **Strict Mechanical Gate (`verify_integrity.py`)**: Gated on all factual bullet points in Work Experience and Technical Projects within both intermediate drafts (`002-cv/Custom/*.md`) and the exact compiled LaTeX file (`002-cv/Custom/*.tex`). `002-cv/scripts/compile_cv.py` blocks compilation if verification fails.
+   - **Strict Mechanical Gate (`verify_integrity.py`)**: Gated strictly on all factual bullet points in Work Experience and Technical Projects sections within both intermediate drafts (`002-cv/Custom/*.md`) and the exact compiled LaTeX file (`002-cv/Custom/*.tex`). `002-cv/scripts/compile_cv.py` blocks compilation if verification fails.
    - **ATS Format & Taxonomy Scan (`validate_ats.py`)**: Gated on section headers, technical skills lists, contact metadata, and single-page budget.
    - **Ungated Surfaces**: Executive summary prose, cover letters, networking outreach emails, and interview STAR dossiers are outside the mechanical regex gate. They rely on the Adversarial Drafter-Reviewer prompt pattern.
 2. **Provenance & Anti-Laundering**:
-   - Background notes in `001-background/` include frontmatter `provenance:` tracking source repo, commit hash, and a `human_verified: true/false` flag.
-   - Unverified background notes trigger an audit warning.
+   - Background notes in `001-background/` MUST use strictly flat YAML properties (no nested dictionaries) to guarantee full Obsidian property compatibility:
+     ```yaml
+     ---
+     id: exp-cloud-corp-2026
+     created: 2026-10-03
+     type: experience
+     tags: [experience, swe, ml]
+     status: active
+     provenance_source: "https://github.com/..."
+     provenance_commit: "a1b2c3d"
+     human_verified: true
+     ---
+     ```
+   - `verify_integrity.py` checks `human_verified`: If not `true`, the auditor fails with `UnverifiedSourceViolation: Note '<id>' has not been human-attested (human_verified must be true)`.
 3. **No False "Zero-Hallucination" Claims**:
    - The documentation and instructions reject "100% zero-hallucination" marketing claims. CareerVault provides deterministic mechanical verification of numbers, tech entities, and action verb tiers against cited background records.
+   - A CI grep check guarantees that phrases like `Zero Hallucination`, `zero hallucinations`, `100% factual integrity`, and `grounded 100%` do not exist in `README.md` or `AGENTS.md`.
 
 ---
 
@@ -46,17 +59,18 @@ CareerVault-DS-SWE/
 ├── CLAUDE.md                                                 # Claude Code routing importing AGENTS.md & skill CLI mapping
 ├── GEMINI.md                                                 # Gemini routing referencing AGENTS.md
 ├── pytest.ini                                                # Verified pythonpath configuration
-├── requirements.txt                                          # Core lightweight dependencies (pyyaml, etc.)
+├── requirements.txt                                          # Core lightweight dependencies (pyyaml added)
 ├── setup_vault.py                                            # Vault setup & offline-safe --doctor diagnostic suite
 ├── scripts/
 │   ├── check_pii.py                                          # PII detector scanning tracked/staged (+ lines only) with allowlists
 │   ├── install_hooks.py                                      # Pre-commit hook installer
-│   ├── migrate_note_ids.py                                   # Migration script minting unique IDs for existing background notes
+│   ├── migrate_note_ids.py                                   # Migration script minting unique {type}-{slug} IDs
 │   └── verify_integrity.py                                   # Deterministic auditor for Markdown and LaTeX bullets (with bootstrap)
 ├── 001-background/
 │   ├── candidate_profile.py                                  # Dynamic profile loader with explicit authorization schema
 │   ├── preferences.example.json                              # Committed schema template with citizenship & clearance fields
 │   ├── preferences.json                                      # Candidate profile (gitignored for private forks)
+│   ├── custom_verbs.json                                     # Sanctioned user-approved verb tier extensions
 │   ├── templates/                                            # Note blueprints (explicitly excluded from integrity crawl)
 │   ├── experiences/                                          # Work experience notes with id & provenance
 │   └── projects/                                             # Project notes with id & provenance
@@ -79,17 +93,25 @@ CareerVault-DS-SWE/
 │       └── pipeline_analytics.py                             # Funnel analytics separating direct vs inbound pipelines
 ├── .github/
 │   └── workflows/
-│       └── ci.yml                                            # Automated CI asserting exact exit & violation codes
+│       └── ci.yml                                            # Automated CI asserting exact exit & violation codes with pipefail
 └── tests/
     ├── fixtures/
     │   ├── demo_vault/                                       # Isolated test vault (cache.md with id: proj-cache)
+    │   │   ├── projects/
+    │   │   │   └── cache.md                                  # Base note fixture (Redis, 45% query latency, 2M requests, Assisted)
+    │   │   ├── templates/
+    │   │   │   └── template_dummy.md                         # Placeholder template with id: proj-template (tests ignore rule)
+    │   │   └── dup_test/
+    │   │       └── cache_dup.md                              # Duplicate ID fixture (tests DuplicateBackgroundIdError)
     │   ├── demo_resume_valid.md                              # Valid Markdown resume fixture
     │   ├── demo_resume_valid.tex                             # Valid LaTeX resume fixture (multi-line & macros)
-    │   ├── demo_resume_unverified_metric.md                  # Negative fixture: metric discrepancy
+    │   ├── demo_resume_unverified_metric.md                  # Negative fixture: metric discrepancy (85% vs 45%)
+    │   ├── demo_resume_metric_unbound.md                     # Negative fixture: metric context mismatch (latency vs coverage)
     │   ├── demo_resume_verb_escalation.md                    # Negative fixture: Tier 2 Built over Tier 3 Assisted
     │   ├── demo_resume_verb_escalation_tier1.md              # Negative fixture: Tier 1 Architected over Tier 3 Assisted
     │   ├── demo_resume_uncited_bullet.md                     # Negative fixture: bullet missing citation
-    │   └── demo_resume_unrelated_citation.md                 # Negative fixture: ungrounded tech (Tier 3 verb isolates defect)
+    │   ├── demo_resume_unrelated_citation.md                 # Negative fixture: ungrounded tech (Tier 3 verb isolates defect)
+    │   └── demo_resume_traversal_citation.md                 # Negative fixture: path traversal attempt (../../secret.md)
     ├── test_taxonomy.py                                      # Tests for shared taxonomy, lookaheads, fail-open entity flags
     ├── test_validate_ats.py                                  # Tests for keyword overlap consuming taxonomy.py
     ├── test_setup_vault.py                                   # Tests for offline doctor diagnostics
@@ -102,6 +124,127 @@ CareerVault-DS-SWE/
 
 ---
 
+## Milestone 0: Baseline Verification, Environment & Test Fixtures
+
+### Task 0: Baseline Test Verification, Pytest Configuration & Test Fixtures
+**Files:**
+- Create: `pytest.ini`
+- Modify: `requirements.txt`
+- Create: `tests/fixtures/demo_vault/projects/cache.md`
+- Create: `tests/fixtures/demo_vault/templates/template_dummy.md`
+- Create: `tests/fixtures/demo_vault/dup_test/cache_dup.md`
+- Create: `tests/fixtures/demo_resume_valid.md`
+- Create: `tests/fixtures/demo_resume_valid.tex`
+- Create: `tests/fixtures/demo_resume_unverified_metric.md`
+- Create: `tests/fixtures/demo_resume_metric_unbound.md`
+- Create: `tests/fixtures/demo_resume_verb_escalation.md`
+- Create: `tests/fixtures/demo_resume_verb_escalation_tier1.md`
+- Create: `tests/fixtures/demo_resume_uncited_bullet.md`
+- Create: `tests/fixtures/demo_resume_unrelated_citation.md`
+- Create: `tests/fixtures/demo_resume_traversal_citation.md`
+
+- [ ] **Step 1: Verify 79 baseline tests pass and create `pytest.ini`**
+Run: `pytest tests/ -v` (or `py -3.11 -m pytest tests/ -v`). Verify 79 pass.
+Inspect root directory; ensure no conflicting `pythonpath` exists.
+Create `pytest.ini`:
+```ini
+[pytest]
+testpaths = tests
+pythonpath =
+    .
+    001-background
+    002-cv/scripts
+    004-work-opportunities/scripts
+    .agents/skills/application-tracker/scripts
+    scripts
+```
+In `requirements.txt`, append `pyyaml>=6.0`.
+
+- [ ] **Step 2: Create static test fixtures in `tests/fixtures/`**
+1. `tests/fixtures/demo_vault/projects/cache.md`:
+```markdown
+---
+id: proj-cache
+created: 2026-10-03
+type: project
+tags: [project, redis, python]
+status: active
+provenance_source: "https://github.com/example/caching-layer"
+provenance_commit: "a1b2c3d"
+human_verified: true
+---
+Assisted with benchmarking and maintaining an in-memory caching layer using Redis and Python.
+Reduced query latency by 45% across 2,000,000 requests.
+```
+*Role Specification*: Candidate's action verb is `assist` (Tier 3). Team outcome is `reduce` (45% query latency across 2M requests).
+2. `tests/fixtures/demo_vault/templates/template_dummy.md`:
+```markdown
+---
+id: proj-template
+created: YYYY-MM-DD
+type: template
+human_verified: false
+---
+Placeholder template.
+```
+3. `tests/fixtures/demo_vault/dup_test/cache_dup.md`:
+```markdown
+---
+id: proj-cache
+created: 2026-10-03
+type: project
+human_verified: true
+---
+Duplicate ID test note.
+```
+4. `tests/fixtures/demo_resume_valid.md`:
+```markdown
+- Assisted with benchmarking an in-memory caching layer using Redis and Python, reducing latency by 45% across 2M requests. <!-- src: proj-cache -->
+```
+5. `tests/fixtures/demo_resume_valid.tex`:
+```latex
+\begin{itemize}
+    \item Assisted with benchmarking an in-memory caching layer using Redis and Python,
+          reducing latency by 45\% across 2M requests. % src: proj-cache
+\end{itemize}
+```
+6. `tests/fixtures/demo_resume_unverified_metric.md`:
+```markdown
+- Assisted with benchmarking an in-memory caching layer using Redis and Python, reducing latency by 85% across 2M requests. <!-- src: proj-cache -->
+```
+7. `tests/fixtures/demo_resume_metric_unbound.md`:
+```markdown
+- Assisted with caching layer, increasing test coverage by 45% across 2M requests. <!-- src: proj-cache -->
+```
+8. `tests/fixtures/demo_resume_verb_escalation.md`:
+```markdown
+- Built an in-memory caching layer using Redis and Python, reducing latency by 45% across 2M requests. <!-- src: proj-cache -->
+```
+9. `tests/fixtures/demo_resume_verb_escalation_tier1.md`:
+```markdown
+- Architected an in-memory caching layer using Redis and Python, reducing latency by 45% across 2M requests. <!-- src: proj-cache -->
+```
+10. `tests/fixtures/demo_resume_uncited_bullet.md`:
+```markdown
+- Assisted with benchmarking an in-memory caching layer using Redis and Python, reducing latency by 45% across 2M requests.
+```
+11. `tests/fixtures/demo_resume_unrelated_citation.md` (uses Tier 3 verb to isolate tech defect):
+```markdown
+- Assisted with Redis and Kubernetes caching layer, reducing latency by 45% across 2M requests. <!-- src: proj-cache -->
+```
+12. `tests/fixtures/demo_resume_traversal_citation.md`:
+```markdown
+- Assisted with caching layer. <!-- src: ../../secret.md -->
+```
+
+- [ ] **Step 3: Commit baseline fixtures**
+```bash
+git add pytest.ini requirements.txt tests/fixtures/
+git commit -m "chore(test): configure verified pytest environment and static positive/negative fixtures"
+```
+
+---
+
 ## Milestone 1: Upstream Integrations, Legal Notices & CLI Portability
 
 ### Task 1: Legal Attribution & Verbatim License Records
@@ -109,7 +252,7 @@ CareerVault-DS-SWE/
 - Create: `THIRD_PARTY_LICENSES.md`
 
 - [ ] **Step 1: Write `THIRD_PARTY_LICENSES.md` with complete license texts and adaptation boundaries**
-Record full texts for `Resume-Matcher` (Apache 2.0), `career-ops` (MIT), and `ai-job-search` (MIT). Explicitly detail what is adapted and what is deferred. Check and document upstream NOTICE status.
+Record full texts for `Resume-Matcher` (`srbhr/Resume-Matcher`, Apache 2.0), `career-ops` (`santifer/career-ops`, MIT), and `ai-job-search` (`MadsLorentzen/ai-job-search`, MIT). Explicitly detail what is adapted and what is deferred. Check and document upstream NOTICE status.
 
 - [ ] **Step 2: Commit changes**
 ```bash
@@ -148,8 +291,9 @@ Test requirements:
 1. Context-gating rejects common prose: "Go to market", "Go-to-market strategy", "R&D", "Vitamin C", "react to feedback".
 2. Distinguishes bare "Node" (graph/worker node) from "Node.js" / "NodeJS".
 3. Special character lookaheads: `C++`, `C#`, `Node.js`, `.NET`, `React.js`.
-4. Domain coverage (~150+ terms): PySpark, Kafka, TensorRT, PyTorch, Ray, Docker, OpenCV, YOLO, CUDA, Airflow, Snowflake, Terraform, FAISS, LangChain.
-5. Fail-open unrecognized entity detection: Flags capitalized/tool tokens not in taxonomy for human review.
+4. Delimiter and slash adjacency: `Go/Python`, `Python, Go, Java`, `R programming`, `R language`, `C/C++`.
+5. Domain coverage (~150+ terms): PySpark, Kafka, TensorRT, PyTorch, Ray, Docker, OpenCV, YOLO, CUDA, Airflow, Snowflake, Terraform, FAISS, LangChain, Pandas, NumPy, Git, DBT, Linux, Bash.
+6. Fail-open unrecognized entity detection: Detects capitalized tokens in tech contexts and reports them.
 
 - [ ] **Step 2: Implement `002-cv/scripts/taxonomy.py` with Apache §4(b) Notice**
 Include prominent Apache 2.0 §4(b) modification notice. Export `extract_technical_terms(text: str) -> Set[str]`, `normalize_alias(term: str) -> str`, and `detect_unrecognized_entities(text: str) -> Set[str]`.
@@ -171,8 +315,8 @@ git commit -m "feat(taxonomy): implement shared technical taxonomy with context 
 - Modify: `.agents/skills/add-experience-curriculum/SKILL.md`
 - Create: `scripts/migrate_note_ids.py`
 
-- [ ] **Step 1: Update note blueprints with `id` and `provenance`**
-Add required frontmatter fields:
+- [ ] **Step 1: Update note blueprints with flat YAML `id` and `provenance`**
+Add flat frontmatter fields:
 ```yaml
 ---
 id: proj-unique-slug
@@ -180,20 +324,25 @@ created: YYYY-MM-DD
 type: project
 tags: [project, redis, python]
 status: active
-provenance:
-  source_repo: "https://github.com/..."
-  human_verified: true
+provenance_source: "https://github.com/..."
+provenance_commit: "a1b2c3d"
+human_verified: true
 ---
 ```
-- [ ] **Step 2: Update `add-experience-curriculum` to mint IDs**
+- [ ] **Step 2: Update `add-experience-curriculum` to mint `{type}-{slug}` IDs**
 Ensure newly ingested experiences automatically mint a unique kebab-case ID (`{type}-{company/title-slug}`).
 - [ ] **Step 3: Implement `scripts/migrate_note_ids.py`**
-Crawls existing files in `001-background/experiences/` and `001-background/projects/` and injects `id:` if missing based on filename slug. Explicitly skips `001-background/templates/`.
+Crawls files in `001-background/experiences/` and `001-background/projects/` and injects `id:` if missing based on `{type}-{slug}`.
+- Supports `--dry-run`.
+- Creates `.bak` backup before modifying.
+- Verifies clean git working tree before execution.
+- Checks cross-directory ID collisions.
+- Explicitly skips `001-background/templates/`.
 
 - [ ] **Step 4: Commit changes**
 ```bash
 git add 001-background/templates/ .agents/skills/add-experience-curriculum/SKILL.md scripts/migrate_note_ids.py
-git commit -m "feat(schema): update background note blueprints with id, provenance, and id minting"
+git commit -m "feat(schema): update background note blueprints with flat id, provenance, and id migration"
 ```
 
 ---
@@ -209,33 +358,39 @@ Test requirements:
 1. `test_valid_markdown_resume_passes_audit`: Valid fixture passes with 0 violations.
 2. `test_valid_latex_resume_with_multiline_and_macros_passes`: Multi-line `\item`, custom macros (`\cvsection`), nested braces (`\textbf{...}`), LaTeX escapes (`\%`), and continuation line `% src:` comments pass.
 3. `test_unverified_metric_fails_with_specific_code`: 85% vs 45% flags `MetricMismatchViolation`.
-4. `test_unit_normalization`: `2M` matches `2,000,000`; `45%` matches `45 percent`; `$100k` matches `100,000 USD`. Excludes calendar years (`2026`) and versions (`Python 3.11`).
+4. `test_metric_context_binding`: Metric 45% matches when attached to "query latency", but fails with `MetricContextMismatchViolation` if note attached 45% to an unrelated quantity (e.g. test coverage). Excludes calendar years (`2026`) and versions (`Python 3.11`).
 5. `test_claim_level_verb_escalation_fails`:
    - "Built" (Tier 2) fails when note candidate role is "Assisted" (Tier 3) with `VerbEscalationViolation`.
    - "Architected" (Tier 1) fails when note candidate role is "Assisted" (Tier 3) with `VerbEscalationViolation`.
-   - Google XYZ outcome verbs ("Reduced") do not escalate candidate action tier.
+   - Google XYZ outcome verbs ("Reduced") describe metrics, not candidate action tier.
    - Lateral moves (Tier 2 Built $\to$ Developed) and downward moves pass.
-6. `test_unknown_verb_triggers_human_review`: Unmapped verb ("Synthesized") triggers `UNKNOWN_VERB_TIER` (agent self-tuning blocked).
-7. `test_uncited_bullet_rejected`: Uncited bullet raises `UncitedBulletError`.
-8. `test_multi_note_citations`: `<!-- src: proj-cache, exp-data-lab -->` unifies ground truth across both notes.
-9. `test_path_confinement_and_traversal_rejection`: `<!-- src: ../../etc/passwd -->` fails with `SecurityViolation`.
-10. `test_exclude_templates_from_crawl`: Crawl ignores `001-background/templates/` so blueprint files never trigger `DuplicateBackgroundIdError`.
-11. `test_demo_citation_rejected_in_production`: Citing `demo: true` note without `--allow-demo` fails with `DemoCitationInProductionError`.
-12. `test_compile_cv_blocks_compilation_on_audit_failure`: `compile_cv.py` halts and returns exit code 1 if `verify_integrity.py` fails on the target `.tex` file.
+6. `test_lemmatizer_lexicon_coverage`: Full coverage test testing present, past, participle, and gerund forms across all verbs in lexicon without naive suffix truncation (`reduced` $\to$ `reduce`, `scaled` $\to$ `scale`, `managed` $\to$ `manage`).
+7. `test_ambiguous_verb_disambiguation`: Tests `found`, `train`, `design`, `document` in technical vs non-technical contexts.
+8. `test_unknown_verb_triggers_human_review`: Unmapped verb ("Synthesized") triggers `UNKNOWN_VERB_TIER`. Can be sanctioned via `001-background/custom_verbs.json` or inline comment `<!-- human-override: verb-tier -->`. Agent self-modification of `taxonomy.py` is barred.
+9. `test_uncited_bullet_rejected`: Uncited bullet raises `UncitedBulletError`.
+10. `test_strict_single_citation_enforcement`: Comma-separated citations or multiple IDs per bullet are rejected with `InvalidCitationGrammarError` to prevent claim laundering.
+11. `test_path_confinement_and_traversal_rejection`: `<!-- src: ../../secret.md -->` fails with `SecurityViolation`.
+12. `test_exclude_templates_from_crawl`: Crawl ignores `001-background/templates/` so blueprint files never trigger `DuplicateBackgroundIdError`.
+13. `test_duplicate_background_id_fails`: Distinct notes sharing identical `id:` fail with `DuplicateBackgroundIdError`.
+14. `test_unverified_provenance_fails`: Note with `human_verified: false` fails with `UnverifiedSourceViolation`.
+15. `test_demo_citation_rejected_in_production`: Citing `demo: true` note without `--allow-demo` fails with `DemoCitationInProductionError`.
+16. `test_ungrounded_technology_fails_with_specific_code`: Technology "Kubernetes" in bullet but absent from cited note raises `UngroundedTechnologyViolation`.
+17. `test_compile_cv_blocks_compilation_on_audit_failure`: `compile_cv.py` halts and returns exit code 1 if `verify_integrity.py` fails on the target `.tex` file.
 
 - [ ] **Step 2: Implement `scripts/verify_integrity.py`**
 1. **CLI sys.path Bootstrap**: Robust path bootstrap for standalone execution.
 2. **Multi-line Parser for MD & LaTeX**: Aggregates continuation lines, parses balanced braces, strips formatting commands while preserving inner text, and unescapes LaTeX entities.
-3. **Path Confinement & Indexer**: Restricts citation charset to `^[a-zA-Z0-9_\-]+$`, rejects `..` traversal with `SecurityViolation`, skips `templates/`, checks duplicate IDs.
-4. **Google XYZ Verb Grounding Engine**:
+3. **Strict 1-to-1 Citation Binding**: Captures citation token, validates against `^[a-zA-Z0-9_\-]+$`. Rejects `..` traversal with `SecurityViolation`. Rejects missing citation with `UncitedBulletError`. Rejects multi-ID commas with `InvalidCitationGrammarError`.
+4. **Path Confinement & Indexer**: Skips `templates/`, checks duplicate IDs (`DuplicateBackgroundIdError`), asserts `human_verified: true`.
+5. **Google XYZ Verb Grounding Engine**:
    - Total ordering: Tier 1 (Leadership) > Tier 2 (Engineering) > Tier 3 (Support) > Tier 4 (Analysis).
-   - Outcome verbs (`reduce`, `increase`, `accelerate`) describe metrics, not action hierarchy.
-   - Pure-Python lemmatizer covering irregulars without naive suffix truncation (`reduced` $\to$ `reduce`, `scaled` $\to$ `scale`).
+   - In XYZ bullets, extracts outcome verb ("Reduced") to bind metric, and extracts candidate action verb to verify against note's action clause.
+   - Pure-Python lemmatizer covering irregulars without naive suffix truncation.
    - Ambiguous verb disambiguation (`found`, `train`, `design`, `document`).
-   - Unknown verbs flag `UNKNOWN_VERB_TIER` requiring human review.
-5. **Token-Normalized Metric Verifier**: Normalizes units, ignores calendar years and versions, context-binds metrics to matching sentences.
-6. **Technical Term Grounding & Fail-Open Flags**: Verifies technologies against taxonomy and cited note; flags unknown capitalized tokens.
-7. **Gate Target & Compilation Enforcer**: Integrated into `compile_cv.py` to audit the exact target `.tex` before running `tectonic`/`pdflatex`.
+   - Unknown verbs flag `UNKNOWN_VERB_TIER` (human sanction via `custom_verbs.json` or inline comment; agent self-editing blocked).
+6. **Token-Normalized & Context-Bound Metric Verifier**: Normalizes units, ignores calendar years and versions, context-binds metrics to matching sentence topics.
+7. **Technical Term Grounding & Fail-Open Flags**: Verifies technologies against taxonomy and cited note; flags unknown capitalized tokens.
+8. **Gate Target & Compilation Enforcer**: Integrated into `compile_cv.py` to audit the exact target `.tex` before running `tectonic`/`pdflatex`.
 
 - [ ] **Step 3: Run test to verify pass and commit**
 ```bash
@@ -269,9 +424,9 @@ git commit -m "feat(ats): integrate shared taxonomy keyword overlap scanner into
 - Test: `tests/test_candidate_profile.py`
 
 - [ ] **Step 1: Update candidate profile schema**
-Add explicit fields: `citizenship: list`, `requires_visa_sponsorship: bool | "unknown"`, `has_security_clearance: bool`, `us_work_authorization_status: str`.
+Add explicit fields: `citizenship: list[str]`, `permanent_resident_countries: list[str]`, `requires_visa_sponsorship: bool | "unknown"`, `has_security_clearance: bool`, `home_country: str`.
 - [ ] **Step 2: Provide `preferences.example.json` and migration fallbacks**
-Handle missing fields safely without defaulting to false-negative international status: if fields are unconfigured, return `"unknown"` to route listings to review rather than hard-disqualifying.
+Handle missing fields safely: if fields are unconfigured, return `"unknown"` to route listings to review rather than hard-disqualifying. Domestic matching checks `home_country`.
 
 - [ ] **Step 3: Commit changes**
 ```bash
@@ -281,7 +436,7 @@ git commit -m "feat(profile): update candidate profile schema with granular auth
 
 ---
 
-### Task 8: Hard-Gated Opportunity Evaluation with Negation & Calibrated Scoring
+### Task 8: Hard-Gated Opportunity Evaluation with Negation & Scoring
 **Files:**
 - Modify: `004-work-opportunities/scripts/scan_opportunities.py`
 - Test: `tests/test_scan_opportunities.py`
@@ -290,16 +445,20 @@ git commit -m "feat(profile): update candidate profile schema with granular auth
 Test requirements:
 1. Sponsorship denial regex suite: matches "no visa sponsorship", "sponsorship is not available", "we do not sponsor", "cannot sponsor", "can't sponsor", "unable to sponsor" (with/without object), plural "visas", "not eligible for sponsorship", "authorized to work without sponsorship".
 2. Sponsorship positive negation: "no sponsorship required" does NOT disqualify.
-3. Citizenship & PR handling: "US Citizen or Permanent Resident" permits permanent residents.
-4. Clearance patterns: distinguishes "active clearance required" from "ability to obtain".
-5. Unknown profile status: routes to `needs_review` rather than hard zero.
-6. Feed flags: consumes emoji tags (`🛂`, `🔒`, `🇨🇦`) from SimplifyJobs adapter.
-7. Calibrated 0–100 scoring with explicit formula: Domain fit (50 pts) + Location/modality (30 pts) + Timeline (20 pts).
+3. Citizenship & PR handling: "US Citizen or Permanent Resident" permits permanent residents (`"US" in permanent_resident_countries`).
+4. Strict citizenship negation tests:
+   - "US citizenship is not required" and "no US citizenship required" do NOT disqualify.
+   - "must not only be authorized but US citizenship required" DOES disqualify non-citizens.
+5. Clearance patterns: distinguishes "active clearance required" from "ability to obtain".
+6. Unknown profile status: routes to `needs_review` rather than hard zero.
+7. Confidence-aware gating: metadata-only matches route to `needs_review` soft flag; full JD matches trigger `non-eligible`.
+8. Feed flags: consumes emoji tags (`🇺🇸`/`🛂` Citizenship, `🔒` Closed, `🇨🇦` Canada) from SimplifyJobs adapter.
+9. Heuristic alignment scoring (0–100) mapped to Vault Tiers: Tier 1 (90-100), Tier 2 (75-89), Tier 3 (50-74), Tier 4 (<50).
 
 - [ ] **Step 2: Implement candidate-conditioned evaluation in `scan_opportunities.py`**
 Condition disqualification strictly on profile flags:
 - Sponsorship denied disqualifies ONLY IF `profile.requires_visa_sponsorship is True`.
-- US citizenship required disqualifies ONLY IF `"US" not in profile.citizenship` AND not authorized PR.
+- US citizenship required disqualifies ONLY IF `"US" not in profile.citizenship` AND `"US" not in profile.permanent_resident_countries`.
 - Active clearance required disqualifies ONLY IF `profile.has_security_clearance is False`.
 - Preserve disqualification reason, evidence, and confidence.
 
@@ -324,8 +483,11 @@ git commit -m "feat(scout): implement candidate-conditioned hard eligibility gat
 - [ ] **Step 1: Write failing tests in `tests/test_storage.py`**
 Test requirements:
 1. `test_locked_database_wraps_read_modify_write`: Concurrent processes cannot overwrite intermediate writes.
-2. `test_atomic_stale_lock_takeover`: Safely breaks lock older than 60s using atomic rename (`.lock` $\to$ `.lock.stale.<uuid>`), preventing duplicate takeover.
-3. `test_windows_replace_retry_backoff`: Retries `os.replace` on temporary `PermissionError` with exponential backoff.
+2. `test_lock_scoped_to_merge_and_write_only`: Network fetch happens outside lock; lock held < 1 second.
+3. `test_atomic_stale_lock_takeover_with_uuid`: Safely breaks lock older than 60s using unique takeover token.
+4. `test_optimistic_version_fencing`: If file version increments during operation, raises `OptimisticLockError`.
+5. `test_windows_replace_retry_backoff`: Retries `os.replace` on temporary `PermissionError` with exponential backoff.
+6. `test_standalone_path_bootstrap`: Can import `storage.py` from `.agents/skills/...` without `PYTHONPATH`.
 
 - [ ] **Step 2: Implement `LockedDatabase` in `storage.py` and integrate across all writers**
 Refactor `track_application.py`, `scan_opportunities.py`, and `prune_opportunities.py` to use `LockedDatabase`.
@@ -346,10 +508,12 @@ git commit -m "feat(storage): implement shared LockedDatabase with atomic stale 
 
 - [ ] **Step 1: Write failing tests in `tests/test_pipeline_analytics.py`**
 Test requirements:
-1. `test_separate_direct_vs_inbound_funnels`: Inbound roles logged directly at `interview` do NOT credit `applied` or `oa_received`. Conversion rates are reported separately.
-2. `test_minimum_sample_size_caveat`: If cohort $N < 10$, conversion percentages are suppressed with statistical caveat.
-3. `test_canonical_8_stage_schema`: Validates stages against canonical schema (`wishlist`, `applied`, `oa_received`, `screening`, `interview`, `offer`, `rejected`, `withdrawn`).
-4. `test_initial_history_recorded`: Newly added roles record initial status in `history`.
+1. `test_explicit_origin_field_and_separate_funnels`: Tracks `origin` (`direct_application` vs `recruiter_inbound`). Inbound roles do NOT credit applied/screening; rates reported separately.
+2. `test_right_censoring_exclusion`: In-flight records currently at applied (< 14 days) are excluded from the conversion denominator.
+3. `test_minimum_sample_size_caveat`: If cohort $N < 10$, conversion percentages are suppressed with statistical caveat.
+4. `test_canonical_8_stage_schema`: Validates stages against canonical schema (`wishlist`, `applied`, `oa_received`, `screening`, `interview`, `offer`, `rejected`, `withdrawn`).
+5. `test_stage_specific_stale_alerts`: Detects stale `applied` (>14d), `oa_received` (>7d), `interview` (>10d).
+6. `test_legacy_record_handling`: History-less records are tagged `legacy_untracked: true` and excluded from cohort rates.
 
 - [ ] **Step 2: Implement `pipeline_analytics.py`**
 Generate `pipeline-analytics.md` preserving Kanban board in `application-pipeline.md`.
@@ -375,10 +539,11 @@ git commit -m "feat(analytics): implement non-fabricating funnel analytics separ
 - [ ] **Step 1: Write failing tests in `tests/test_check_pii.py` with runtime token assembly**
 Test requirements:
 1. High-risk secret detection with runtime-assembled test tokens.
-2. Dynamic allowlist for candidate's own email and phone from `preferences.json` inside resume artifacts.
-3. Phone regex: matches 10-digit formats and allows designated fictional test exchange (`+1 555 0100` / `555-0100`). Excludes 10-digit epoch timestamps.
-4. Staged mode scans *added lines only* (`+` lines from `git diff --cached -U0`), ensuring deletions are never blocked.
-5. Scoped `.piiignore` path/string baselines.
+2. Candidate contact allowlist: Reads `preferences.json` (or `preferences.example.json` in CI) and allowlists candidate email/phone inside resume artifacts (`002-cv/Custom/*.tex`, `template.tex`).
+3. Job postings exemption: Recruiter business emails in `004-work-opportunities/` are exempted from personal email detection.
+4. Phone regex: matches 10-digit formats and allows designated fictional test exchange (`+1 555 0100` / `555-0100`). Excludes 10-digit epoch timestamps.
+5. Staged mode scans *added lines only* (`+` lines from `git diff --cached -U0`), ensuring deletions are never blocked.
+6. Scoped `.piiignore` for path/literal baselines.
 
 - [ ] **Step 2: Implement `check_pii.py` and hook installer**
 Export pre-commit hook installer and document remediation protocols.
@@ -407,46 +572,74 @@ git commit -m "feat(doctor): implement offline-safe vault diagnostics suite"
 
 ---
 
-### Task 13: CI Quality Gates & Truthful README Claims
+### Task 13: CI Quality Gates & Truthful Documentation Verification
 **Files:**
 - Create: `.github/workflows/ci.yml`
 - Modify: `README.md`
 - Modify: `AGENTS.md`
 
-- [ ] **Step 1: Create `.github/workflows/ci.yml` with specific violation assertions**
-Run pytest, tracked PII scan, and ground-truth auditor across all fixtures, verifying specific error codes:
+- [ ] **Step 1: Create `.github/workflows/ci.yml` with pipefail and explicit return code assertions**
+Run pytest, tracked PII scan, and ground-truth auditor across all fixtures:
 ```yaml
 - name: Run Ground-Truth Auditor on Fixtures
+  shell: bash
   run: |
-    # Valid fixtures must pass
+    set -eo pipefail
+    # Valid fixtures must pass (exit code 0)
     python scripts/verify_integrity.py --resume tests/fixtures/demo_resume_valid.md --background tests/fixtures/demo_vault/ --allow-demo
     python scripts/verify_integrity.py --resume tests/fixtures/demo_resume_valid.tex --background tests/fixtures/demo_vault/ --allow-demo
 
-    # Negative fixtures: assert exact exit code 1 and expected violation substring
-    python scripts/verify_integrity.py --resume tests/fixtures/demo_resume_unverified_metric.md --background tests/fixtures/demo_vault/ --allow-demo 2>&1 | grep -q "MetricMismatchViolation"
-    python scripts/verify_integrity.py --resume tests/fixtures/demo_resume_verb_escalation.md --background tests/fixtures/demo_vault/ --allow-demo 2>&1 | grep -q "VerbEscalationViolation"
-    python scripts/verify_integrity.py --resume tests/fixtures/demo_resume_verb_escalation_tier1.md --background tests/fixtures/demo_vault/ --allow-demo 2>&1 | grep -q "VerbEscalationViolation"
-    python scripts/verify_integrity.py --resume tests/fixtures/demo_resume_uncited_bullet.md --background tests/fixtures/demo_vault/ --allow-demo 2>&1 | grep -q "UncitedBulletError"
-    python scripts/verify_integrity.py --resume tests/fixtures/demo_resume_unrelated_citation.md --background tests/fixtures/demo_vault/ --allow-demo 2>&1 | grep -q "UngroundedTechnologyViolation"
+    # Negative fixtures: run helper asserting exit code 1 AND specific violation code
+    assert_violation() {
+      local file="$1"
+      local expected="$2"
+      set +e
+      out=$(python scripts/verify_integrity.py --resume "$file" --background tests/fixtures/demo_vault/ --allow-demo 2>&1)
+      code=$?
+      set -e
+      if [ $code -ne 1 ]; then
+        echo "FAILED: $file exited with code $code, expected 1"
+        exit 1
+      fi
+      if ! echo "$out" | grep -q "$expected"; then
+        echo "FAILED: $file output did not contain expected violation '$expected'. Output: $out"
+        exit 1
+      fi
+      echo "PASSED: $file correctly failed with $expected"
+    }
+
+    assert_violation "tests/fixtures/demo_resume_unverified_metric.md" "MetricMismatchViolation"
+    assert_violation "tests/fixtures/demo_resume_metric_unbound.md" "MetricContextMismatchViolation"
+    assert_violation "tests/fixtures/demo_resume_verb_escalation.md" "VerbEscalationViolation"
+    assert_violation "tests/fixtures/demo_resume_verb_escalation_tier1.md" "VerbEscalationViolation"
+    assert_violation "tests/fixtures/demo_resume_uncited_bullet.md" "UncitedBulletError"
+    assert_violation "tests/fixtures/demo_resume_unrelated_citation.md" "UngroundedTechnologyViolation"
+    assert_violation "tests/fixtures/demo_resume_traversal_citation.md" "SecurityViolation"
 ```
-- [ ] **Step 2: Update README.md and AGENTS.md with truthful claims**
-Purge "100% zero hallucination" and "100% factual integrity" claims. Accurately describe the deterministic mechanical gate for work and project bullets.
+- [ ] **Step 2: Update README.md and AGENTS.md with truthful claims & CI grep guard**
+Add CI step asserting zero matches for forbidden marketing phrases:
+```yaml
+- name: Verify Truth in Advertising Claims
+  run: |
+    ! grep -Ei "zero hallucination|100% factual integrity|grounded 100%" README.md AGENTS.md
+```
 
 - [ ] **Step 3: Commit changes**
 ```bash
 git add .github/workflows/ci.yml README.md AGENTS.md
-git commit -m "ci: add GitHub Actions workflow asserting exact violation codes and update documentation with truthful claims"
+git commit -m "ci: add GitHub Actions workflow asserting exact violation codes and verify truthful claims"
 ```
 
 ---
 
 ## Final Verification & Acceptance Gate
 
-1. **Pytest Suite**: `pytest tests/ -v` (100% passing across baseline and all new tests).
+1. **Pytest Suite**: `pytest tests/ -v` (100% passing across baseline 79 tests and all new tests).
 2. **PII Safety Audit**: `python scripts/check_pii.py --mode tracked` (Pass with 0 unallowlisted secrets).
 3. **Deterministic Ground-Truth Audit**:
    - `python scripts/verify_integrity.py --resume tests/fixtures/demo_resume_valid.md --background tests/fixtures/demo_vault/ --allow-demo` (Passes).
    - `python scripts/verify_integrity.py --resume tests/fixtures/demo_resume_valid.tex --background tests/fixtures/demo_vault/ --allow-demo` (Passes).
-   - All 5 negative fixtures strictly fail with their designated violation codes (`MetricMismatchViolation`, `VerbEscalationViolation`, `UncitedBulletError`, `UngroundedTechnologyViolation`).
+   - All 7 negative fixtures strictly fail with exit code 1 and their designated violation codes.
 4. **Offline Doctor Check**: `python setup_vault.py --doctor` (Passes).
-5. **Git Cleanliness**: On `feat/ecosystem-integrations-roadmap`, clean working tree.
+5. **Truth in Advertising**: `! grep -Ei "zero hallucination|100% factual integrity|grounded 100%" README.md AGENTS.md` (Passes).
+6. **Git Cleanliness**: On `feat/ecosystem-integrations-roadmap`, clean working tree.
