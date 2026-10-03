@@ -18,6 +18,7 @@ class TestThirdPartyLicenses(unittest.TestCase):
         self.assertIn("7. Disclaimer of Warranty.", content)
         self.assertIn("8. Limitation of Liability.", content)
         self.assertIn("9. Accepting Warranty or Additional Liability.", content)
+        self.assertIn("APPENDIX: How to apply the Apache License to your work.", content)
 
         # 2. Assert MIT license entries and verified copyright lines
         self.assertIn("Copyright (c) 2026 Santiago Fernández de Valderrama", content)
