@@ -178,6 +178,8 @@ def compare_resume_to_jd(resume_text: str, jd_text: str, background_skills: Opti
         eligible_target_skills = jd_skills & set(background_skills)
         if len(eligible_target_skills) > 0:
             achievable_overlap_ratio = round(len(set(matched) & eligible_target_skills) / len(eligible_target_skills), 3)
+        else:
+            achievable_overlap_ratio = 0.0
 
     return {
         "status": "ok",
@@ -214,7 +216,7 @@ def verify_grounding(draft_text: str, background_dir: Union[str, Path]) -> Dict[
     draft_skills = extract_technical_terms(draft_text)
     ungrounded_skills = sorted(list(draft_skills - bg_skills))
 
-    unrec = detect_unrecognized_entities(draft_text)
+    unrec = detect_unrecognized_entities(strip_resume_markup(draft_text))
     combined_bg_lower = combined_bg.lower()
     ungrounded_entities = [e for e in sorted(list(unrec)) if e.lower() not in combined_bg_lower]
 
@@ -267,7 +269,7 @@ def scan_text_for_ats(text: str, file_path: str = "", max_words: Optional[int] =
     elif is_single_page and word_count > 750:
         warnings.append(f"High word count ({word_count} words). Layout may be overly dense for 1 page.")
 
-    unrec = detect_unrecognized_entities(text)
+    unrec = detect_unrecognized_entities(clean_text)
     if unrec:
         warnings.append(f"Unrecognized potential technical frameworks detected: {', '.join(sorted(unrec))}")
 
