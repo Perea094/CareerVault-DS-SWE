@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import os
 import sys
 import json
@@ -6,8 +8,24 @@ import argparse
 import urllib.request
 import urllib.error
 import ssl
+import re
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor
+
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+except Exception:
+    pass
+
+SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
+if SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, SCRIPTS_DIR)
+
+try:
+    from ats_scraper import inspect_job_page
+except ImportError:
+    inspect_job_page = None
 
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 DB_PATH = os.path.join(BASE_DIR, "database", "opportunities.json")
@@ -32,8 +50,76 @@ CLOSED_KEYWORDS = [
     "job not found",
     "the role you are looking for is no longer active",
     "job expired",
-    "this vacancy has expired"
+    "this vacancy has expired",
+    "search our other open roles",
+    "this requisition is closed",
+    "the job you are trying to view is no longer available",
+    "this position is no longer accepting applications",
+    "this job listing has expired",
+    "page you are looking for no longer exists",
+    "we couldn't find that job",
+    "sorry, this position has been filled",
+    "sorry, this job is no longer open"
 ]
+
+# Precompiled regexes for ATS redirect detection
+_RE_LEVER_POSTING = re.compile(r"jobs\.lever\.co/([^/?#]+)/([^/?#]+)")
+_RE_GENERIC_REQ = re.compile(r"/(?:job|jobs|requisition|posting)/[a-zA-Z0-9_\-]+")
+_RE_GENERIC_CATALOG = re.compile(r"/(?:careers|search|jobs|home|portal)$")
+
+def is_ats_redirected_to_catalog(original_url: str, final_url: str) -> tuple[bool, str]:
+    if not isinstance(original_url, str) or not isinstance(final_url, str):
+        return False, ""
+
+    orig_clean = original_url.strip().rstrip("/")
+    final_clean = final_url.strip().rstrip("/")
+    if not orig_clean or not final_clean:
+        return False, ""
+
+    # Scheme normalization for fast exit
+    orig_no_scheme = re.sub(r"^https?://", "", orig_clean.lower())
+    final_no_scheme = re.sub(r"^https?://", "", final_clean.lower())
+    if orig_no_scheme == final_no_scheme:
+        return False, ""
+
+    orig_lower = orig_clean.lower()
+    final_lower = final_clean.lower()
+    final_path = final_lower.split("?")[0].split("#")[0].rstrip("/")
+
+    # Microsoft Careers
+    if "careers.microsoft.com" in orig_lower:
+        if ("apply.careers.microsoft.com/careers" in final_lower and "/job/" not in final_lower) or final_path.endswith("/careers") or final_lower.endswith("/careers"):
+            return True, "Redirected to Microsoft general careers search (Job Expired)"
+
+    # Amazon Jobs
+    if "amazon.jobs" in orig_lower and "/jobs/" in orig_lower:
+        if "/jobs/" not in final_lower or "amazon.jobs/en/search" in final_lower or final_path.endswith("amazon.jobs/en"):
+            return True, "Redirected away from Amazon job requisition to search portal (Job Closed)"
+
+    # Workday
+    if "myworkdayjobs.com" in orig_lower and "/job/" in orig_lower:
+        if "/job/" not in final_lower or final_path.endswith("/careers") or final_path.endswith("/search") or final_lower.endswith("/careers") or final_lower.endswith("/search"):
+            return True, "Redirected away from Workday requisition to careers catalog (Job Closed)"
+
+    # Greenhouse
+    if "greenhouse.io" in orig_lower and "/jobs/" in orig_lower:
+        if "/jobs/" not in final_lower:
+            return True, "Redirected away from Greenhouse job board (Job Closed)"
+
+    # Lever
+    if "jobs.lever.co" in orig_lower:
+        orig_match = _RE_LEVER_POSTING.search(orig_lower)
+        if orig_match:
+            final_match = _RE_LEVER_POSTING.search(final_lower)
+            if not final_match or "jobs.lever.co" not in final_lower:
+                return True, "Redirected away from Lever job posting (Job Closed)"
+
+    # Generic ATS Requisition Drop
+    if _RE_GENERIC_REQ.search(orig_lower):
+        if _RE_GENERIC_CATALOG.search(final_path):
+            return True, "Redirected from specific requisition to generic portal (Job Closed)"
+
+    return False, ""
 
 def load_json(path, default=None):
     if not os.path.exists(path):
@@ -49,8 +135,9 @@ def save_json(path, data):
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
 
-def sync_csv(opportunities):
-    with open(CSV_PATH, "w", encoding="utf-8", newline="") as f:
+def sync_csv(opportunities, csv_path=None):
+    target_path = csv_path or CSV_PATH
+    with open(target_path, "w", encoding="utf-8", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=CSV_FIELDS, lineterminator="\n")
         writer.writeheader()
         for o in opportunities:
@@ -75,10 +162,33 @@ def sync_csv(opportunities):
                 "Missing_Skills_Summary": " | ".join(o.get("missing_or_bridge_skills", []) or [])
             })
 
-def check_single_link(opp):
-    url = opp.get("apply_url")
-    if not url:
+def check_single_link(opp, reference_date=None):
+    raw_url = opp.get("apply_url")
+    if not raw_url or not isinstance(raw_url, str) or not raw_url.strip():
         return opp, False, "Missing URL"
+    url = raw_url.strip()
+
+    if inspect_job_page is not None:
+        try:
+            info = inspect_job_page(url, reference_date=reference_date, timeout=10)
+            if not info["is_active"]:
+                return opp, False, info["reason"]
+            
+            # Reuse resolved_url and content from inspect_job_page to avoid duplicate HTTP requests
+            resolved_url = info.get("resolved_url") or url
+            is_redirected, red_reason = is_ats_redirected_to_catalog(url, resolved_url)
+            if is_redirected:
+                return opp, False, red_reason
+
+            page_content = (info.get("content") or "").lower()
+            for kw in CLOSED_KEYWORDS:
+                if kw in page_content:
+                    return opp, False, f"ATS Closed Message: '{kw}'"
+
+            return opp, True, info.get("reason", "Active (200 OK)")
+        except Exception as exc:
+            # Scraper exception, fall back to standard HTTP probe below
+            pass
 
     ctx = ssl.create_default_context()
     ctx.check_hostname = False
@@ -87,9 +197,20 @@ def check_single_link(opp):
 
     try:
         req = urllib.request.Request(url, headers=headers)
-        with urllib.request.urlopen(req, timeout=8, context=ctx) as resp:
-            # Read first 16KB of response
-            content = resp.read(16384).decode("utf-8", errors="ignore").lower()
+        with urllib.request.urlopen(req, timeout=10, context=ctx) as resp:
+            final_url = resp.geturl() if hasattr(resp, "geturl") else url
+            if final_url:
+                is_redirected, red_reason = is_ats_redirected_to_catalog(url, final_url)
+                if is_redirected:
+                    return opp, False, red_reason
+
+            # Read first 32KB of response
+            raw = resp.read(32768)
+            if isinstance(raw, bytes):
+                content = raw.decode("utf-8", errors="ignore").lower()
+            else:
+                content = str(raw).lower()
+
             for kw in CLOSED_KEYWORDS:
                 if kw in content:
                     return opp, False, f"ATS Closed Message: '{kw}'"
@@ -182,7 +303,9 @@ def main():
             reasons = []
 
             # Filter by ID
-            if args.id and (oid == args.id or num_id == args.id):
+            clean_arg_id = re.sub(r"^opp-\d+-", "", str(args.id).lower()) if args.id else ""
+            clean_oid = re.sub(r"^opp-\d+-", "", str(oid).lower()) if oid else ""
+            if args.id and (oid == args.id or num_id == args.id or (clean_arg_id and clean_arg_id == clean_oid)):
                 reasons.append(f"Explicit ID match: {args.id}")
 
             # Filter by link check

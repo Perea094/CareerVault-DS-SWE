@@ -12,6 +12,7 @@ htmlcov/
 # Local agents / auxiliary dirs
 /superpowers/
 /.claude/
+/.atelier/
 
 # LaTeX auxiliary build files and compiled outputs
 *.aux

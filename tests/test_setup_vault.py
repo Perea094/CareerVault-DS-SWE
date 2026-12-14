@@ -112,6 +112,76 @@ class TestSetupVault(unittest.TestCase):
             self.assertEqual(saved["schedule"]["custom_rule"], "keep_intact")
             self.assertEqual(saved["modality"]["ranking"], ["onsite", "hybrid", "remote"])
 
+    def test_configure_vault_populates_canonical_schema(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            vault_path = Path(tmpdir)
+            bg_dir = vault_path / "001-background"
+            bg_dir.mkdir()
+            prefs_json = bg_dir / "preferences.json"
+
+            existing_prefs = {
+                "deal_breakers": {
+                    "hard_constraints": ["Custom hard constraint"]
+                },
+                "schedule": {"custom_rule": "keep_me"}
+            }
+            with open(prefs_json, "w", encoding="utf-8") as f:
+                json.dump(existing_prefs, f)
+
+            profile_input = {
+                "name": "Jane Doe",
+                "school": "Stanford University",
+                "degree": "B.S. in Symbolic Systems",
+                "graduation": "June 2027",
+                "location": "Palo Alto, CA",
+                "work_authorization": "US Citizen",
+                "email": "jane@stanford.edu",
+                "phone": "+1 650 555 0199",
+                "linkedin": "https://linkedin.com/in/janedoe",
+                "github": "https://github.com/janedoe",
+                "minimum_hourly_usd": 45.0,
+                "target_domains": ["Computer Vision", "Robotics"]
+            }
+
+            result = setup_vault.configure_vault(vault_dir=vault_path, profile=profile_input)
+            self.assertTrue(result["success"])
+
+            with open(prefs_json, "r", encoding="utf-8") as f:
+                saved = json.load(f)
+
+            # populates academic_context (university, program, expected_graduation)
+            self.assertIn("academic_context", saved)
+            self.assertEqual(saved["academic_context"]["university"], "Stanford University")
+            self.assertEqual(saved["academic_context"]["program"], "B.S. in Symbolic Systems")
+            self.assertEqual(saved["academic_context"]["expected_graduation"], "June 2027")
+
+            # populates location_visa (current_location, work_authorization)
+            self.assertIn("location_visa", saved)
+            self.assertEqual(saved["location_visa"]["current_location"], "Palo Alto, CA")
+            self.assertEqual(saved["location_visa"]["work_authorization"], "US Citizen")
+
+            # populates compensation_benefits (minimum_hourly)
+            self.assertIn("compensation_benefits", saved)
+            self.assertEqual(saved["compensation_benefits"]["minimum_hourly"], 45.0)
+
+            # populates candidate with email, phone, linkedin, github, school, university, degree, expected_graduation
+            self.assertIn("candidate", saved)
+            cand = saved["candidate"]
+            self.assertEqual(cand["email"], "jane@stanford.edu")
+            self.assertEqual(cand["phone"], "+1 650 555 0199")
+            self.assertEqual(cand["linkedin"], "https://linkedin.com/in/janedoe")
+            self.assertEqual(cand["github"], "https://github.com/janedoe")
+            self.assertEqual(cand["school"], "Stanford University")
+            self.assertEqual(cand["university"], "Stanford University")
+            self.assertEqual(cand["degree"], "B.S. in Symbolic Systems")
+            self.assertEqual(cand["expected_graduation"], "June 2027")
+
+            # preserves existing data when present
+            self.assertIn("deal_breakers", saved)
+            self.assertEqual(saved["deal_breakers"]["hard_constraints"], ["Custom hard constraint"])
+            self.assertIn("schedule", saved)
+            self.assertEqual(saved["schedule"]["custom_rule"], "keep_me")
+
     def test_check_missing_dependencies(self):
         def fake_import(name, *args, **kwargs):
             if name == "pypdfium2":
@@ -220,6 +290,109 @@ class TestSetupVault(unittest.TestCase):
                     with self.assertRaises(SystemExit) as cm:
                         setup_vault.main()
                     self.assertEqual(cm.exception.code, 1)
+
+    def test_configure_vault_edge_cases_none_and_empty_strings(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            vault_path = Path(tmpdir)
+            bg_dir = vault_path / "001-background"
+            cv_dir = vault_path / "002-cv"
+            bg_dir.mkdir()
+            cv_dir.mkdir()
+
+            # Pre-seed existing preferences with None values to verify defensive merging
+            prefs_json = bg_dir / "preferences.json"
+            initial_data = {
+                "deal_breakers": None,
+                "custom_null_field": None,
+                "schedule": {"custom_rule": "keep"}
+            }
+            with open(prefs_json, "w", encoding="utf-8") as f:
+                json.dump(initial_data, f)
+
+            profile_input = {
+                "name": "",
+                "school": None,
+                "degree": "   ",
+                "graduation": None,
+                "current_semester": "",
+                "location": None,
+                "work_authorization": "TN visa",
+                "email": None,
+                "phone": "",
+                "linkedin": None,
+                "github": "",
+                "target_domains": None,
+                "minimum_hourly_usd": None
+            }
+
+            result = setup_vault.configure_vault(
+                vault_dir=vault_path,
+                profile=profile_input,
+                dry_run=False
+            )
+
+            self.assertTrue(result["success"])
+            with open(prefs_json, "r", encoding="utf-8") as f:
+                saved = json.load(f)
+
+            # Check that candidate fields fell back gracefully and didn't crash
+            self.assertEqual(saved["candidate"]["name"], "Candidate")
+            self.assertEqual(saved["candidate"]["school"], "University")
+            self.assertEqual(saved["candidate"]["degree"], "B.S. in Computer Science / Data Science")
+            self.assertEqual(saved["candidate"]["email"], "candidate@example.com")
+
+            # Check robust float parsing
+            self.assertEqual(saved["compensation_benefits"]["minimum_hourly"], 20.0)
+
+            # Check robust target_domains is a list and not None
+            self.assertIsInstance(saved["industry_domain"]["domains_of_interest"], list)
+            self.assertTrue(len(saved["industry_domain"]["domains_of_interest"]) > 0)
+            self.assertIsInstance(saved["academic_context"]["focus_areas"], list)
+
+            # Check clean work authorization mapping
+            self.assertEqual(saved["location_visa"]["us_work_authorization"], "TN Visa Eligible")
+
+            # Check existing data merging guarded against None overwrites
+            self.assertIsInstance(saved["deal_breakers"], dict)
+            self.assertEqual(saved["schedule"]["custom_rule"], "keep")
+
+    def test_configure_vault_work_authorization_mappings_and_invalid_numbers(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            vault_path = Path(tmpdir)
+            bg_dir = vault_path / "001-background"
+            cv_dir = vault_path / "002-cv"
+            bg_dir.mkdir()
+            cv_dir.mkdir()
+
+            # Test OPT/CPT mapping and string compensation floor
+            profile_opt = {
+                "name": "Alex Student",
+                "work_authorization": "OPT/CPT",
+                "minimum_hourly_usd": "not_a_number",
+                "target_domains": []
+            }
+            res_opt = setup_vault.configure_vault(vault_path, profile_opt)
+            self.assertTrue(res_opt["success"])
+
+            with open(bg_dir / "preferences.json", "r", encoding="utf-8") as f:
+                saved_opt = json.load(f)
+            self.assertEqual(saved_opt["location_visa"]["us_work_authorization"], "OPT/CPT Eligible")
+            self.assertEqual(saved_opt["compensation_benefits"]["minimum_hourly"], 20.0)
+            self.assertIsInstance(saved_opt["industry_domain"]["domains_of_interest"], list)
+
+            # Test Citizen mapping
+            profile_cit = {
+                "name": "Jane Citizen",
+                "work_authorization": "US Citizen",
+                "minimum_hourly_usd": "42.50"
+            }
+            res_cit = setup_vault.configure_vault(vault_path, profile_cit)
+            self.assertTrue(res_cit["success"])
+
+            with open(bg_dir / "preferences.json", "r", encoding="utf-8") as f:
+                saved_cit = json.load(f)
+            self.assertEqual(saved_cit["location_visa"]["us_work_authorization"], "Citizen / Green Card")
+            self.assertEqual(saved_cit["compensation_benefits"]["minimum_hourly"], 42.5)
 
 if __name__ == "__main__":
     unittest.main()
